@@ -864,6 +864,7 @@ static TIMER_FUNC(pet_hungry){
 	if( pd->pet.hungry < PET_HUNGRY_NONE ) {
 		unit_stop_attack( pd );
 		pd->pet.hungry = PET_HUNGRY_NONE;
+		pd->feed_streak = 0; // [RO Sandbox] Reset feeding streak on IntimacyHungry
 		pet_set_intimate(pd, pd->pet.intimate + pet_db_ptr->hungry_intimacy_dec);
 
 		if( pd->pet.intimate <= PET_INTIMATE_NONE ) {
@@ -1650,6 +1651,7 @@ int32 pet_food(map_session_data *sd, pet_data *pd)
 	pc_delitem(sd,i,1,0,0,LOG_TYPE_CONSUME);
 
 	if (pd->pet.hungry > PET_HUNGRY_SATISFIED) {
+		pd->feed_streak = 0; // [RO Sandbox] Reset feeding streak on IntimacyOverfed
 		pet_set_intimate(pd, pd->pet.intimate + pet_db_ptr->r_full);
 		if (pd->pet.intimate <= PET_INTIMATE_NONE) {
 			unit_stop_attack( pd );
@@ -1657,6 +1659,11 @@ int32 pet_food(map_session_data *sd, pet_data *pd)
 		}
 	}
 	else {
+		if (pd->feed_streak < 10) {
+			pd->feed_streak++;
+		}
+		int32 streak_bonus = pd->feed_streak * pd->feed_streak; // [RO Sandbox] Streak^2 bonus intimacy (max 10^2 = 100)
+
 		if( battle_config.pet_friendly_rate != 100 )
 			k = (pet_db_ptr->r_hungry * battle_config.pet_friendly_rate) / 100;
 		else
@@ -1667,7 +1674,7 @@ int32 pet_food(map_session_data *sd, pet_data *pd)
 			k = max(k, 1);
 		}
 
-		pet_set_intimate(pd, pd->pet.intimate + k);
+		pet_set_intimate(pd, pd->pet.intimate + k + streak_bonus);
 	}
 
 	status_calc_pet(pd,SCO_NONE);

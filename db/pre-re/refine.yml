@@ -267,7 +267,7 @@ Body:
                 Material: Phracon
                 BreakingRate: 10000
               - Type: Enriched
-                Rate: 9000
+                Rate: 10000
                 Price: 2000
                 Material: Enriched_Oridecon
                 BreakingRate: 10000
@@ -282,7 +282,7 @@ Body:
                 Material: Phracon
                 BreakingRate: 10000
               - Type: Enriched
-                Rate: 7000
+                Rate: 10000
                 Price: 2000
                 Material: Enriched_Oridecon
                 BreakingRate: 10000
@@ -297,7 +297,7 @@ Body:
                 Material: Phracon
                 BreakingRate: 10000
               - Type: Enriched
-                Rate: 3000
+                Rate: 10000
                 Price: 2000
                 Material: Enriched_Oridecon
                 BreakingRate: 10000

@@ -126,7 +126,6 @@ Body:
   - Skill: HT_DETECTING
   - Skill: HT_SPRINGTRAP
   - Skill: AS_CLOAKING
-  - Skill: AS_SONICBLOW
   - Skill: AS_GRIMTOOTH
   - Skill: AS_ENCHANTPOISON
   - Skill: AS_POISONREACT

@@ -1,0 +1,12 @@
+//===== RO Sandbox: temporary test, do not commit ==============
+//= Type @redtest in game to show your total long-range reduction.
+//= Load with: @loadnpc npc/custom/sandbox/test_reductions.txt
+//==============================================================
+-	script	ReductionTest	-1,{
+OnInit:
+	bindatcmd "redtest", "ReductionTest::OnCmd", 0, 99;
+	end;
+OnCmd:
+	dispbottom "Long-range reduction: " + readparam(bLongAtkDef) + "%";
+	end;
+}

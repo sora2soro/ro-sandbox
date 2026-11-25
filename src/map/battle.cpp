@@ -3158,6 +3158,9 @@ static bool is_attack_critical(struct Damage* wd, block_list *src, const block_l
 			case NJ_KIRIKAGE:
 				cri += 250 + 50*skill_lv;
 				break;
+			case AS_GRIMTOOTH:
+				cri = cri * 80 / 100;
+				break;
 #ifdef RENEWAL
 			case ASC_BREAKER:
 #endif
@@ -3819,9 +3822,13 @@ static void battle_calc_element_damage(struct Damage* wd, block_list *src, block
 		if (sc->getSCE(SC_EDP))
 			wd->damage += (wd->damage * sc->getSCE(SC_EDP)->val3) / 100;
 
-		// [RO Sandbox] Rapid Strikes: -75% damage dealt while active
-		if (sc->getSCE(SC_RSTRIKES))
-			wd->damage -= wd->damage * 75 / 100;
+		// [RO Sandbox] Rapid Strikes: dynamic DMG modifier + excess ASPD (> 192) converted at +1% DMG per ASPD
+		if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES)) {
+			int32 base_dmg_mod = (sce->val4 % 1000) - 200;
+			int32 excess_aspd_dmg = sce->val4 / 10000;
+			int32 dmg_mod = base_dmg_mod + excess_aspd_dmg;
+			wd->damage += wd->damage * dmg_mod / 100;
+		}
 
 		// This adds a percentual damage bonus based on the damage you would deal with a normal attack
 		// Applies only to player damage; monsters and mercenaries don't get this damage boost
@@ -4265,7 +4272,11 @@ static void battle_calc_skill_base_damage(struct Damage* wd, block_list *src,blo
 #ifndef RENEWAL
 				if (bflag & BDMG_CRIT) { // add +crit damage bonuses here in pre-renewal mode [helvetica]
 					if (sd->bonus.crit_atk_rate > 0) {
-						ATK_ADDRATE(wd->damage, wd->damage2, sd->bonus.crit_atk_rate);
+						int32 crit_bonus = (skill_id == AS_GRIMTOOTH) ? (sd->bonus.crit_atk_rate * 80 / 100) : sd->bonus.crit_atk_rate;
+						ATK_ADDRATE(wd->damage, wd->damage2, crit_bonus);
+					}
+					if (skill_id == AS_GRIMTOOTH) {
+						ATK_ADDRATE(wd->damage, wd->damage2, -8);
 					}
 				}
 				else if (std::shared_ptr<s_skill_db> skill_tmp = skill_db.find(skill_id); skill_tmp == nullptr || !skill_tmp->inf2[INF2_IGNORENONCRITATKBONUS]) {
@@ -4501,17 +4512,13 @@ static int32 battle_calc_attack_skill_ratio(struct Damage* wd, block_list *src,b
 #else
 			skillratio += 200;
 #endif
-		if (!skill_id || skill_id == KN_AUTOCOUNTER) {
-			if (const status_change_entry* sce = sc->getSCE(SC_POISONREACT); sce != nullptr && sce->val4 == 1) {
-				// Damage boost from poison react (for players bonus depends on level learned)
-				if (sd != nullptr)
-					skillratio += 30 * pc_checkskill(sd, AS_POISONREACT);
-				else
-					skillratio += 30 * sce->val1;
-				// This attack has a chance to cause poison
-				sc_start2(src, target, SC_POISON, sce->val3, sce->val1, src->id, skill_get_time2(AS_POISONREACT, sce->val1), sstatus->amotion);
-				status_change_end(src, SC_POISONREACT);
+		// [RO Sandbox] Poison React passive: +100% Envenom damage to poisoned targets
+		if (skill_id == TF_POISON && sd != nullptr && pc_checkskill(sd, AS_POISONREACT) > 0) {
+			if (tsc != nullptr && (tsc->getSCE(SC_POISON) != nullptr || tsc->getSCE(SC_DPOISON) != nullptr)) {
+				skillratio += 100;
 			}
+		}
+		if (!skill_id || skill_id == KN_AUTOCOUNTER) {
 			if (sc->getSCE(SC_CRUSHSTRIKE)) {
 				if (sd) { //ATK [{Weapon Level * (Weapon Upgrade Level + 6) * 100} + (Weapon ATK) + (Weapon Weight)]%
 					int16 index = sd->equip_index[EQI_HAND_R];
@@ -4976,6 +4983,17 @@ static void battle_calc_attack_post_defense(struct Damage* wd, block_list *src,b
 	// Post skill/vit reduction damage increases
 	// [RO Sandbox] Pre-renewal refine ATK and masteries moved before the skill ratio (battle_calc_weapon_attack).
 	if (sc) { // SC skill damages
+		// [RO Sandbox] Enchant Poison bonus ATK = STR * (0.25 * INT) + 10 * lv; doubled by Poison React passive vs poisoned targets
+		if (status_change_entry* sce_ep = sc->getSCE(SC_ENCPOISON); sce_ep != nullptr) {
+			int32 ep_atk = (int32)((1.25 * sstatus->str) + (0.75 * sstatus->int_)) + (10 * sce_ep->val1);
+			status_change *tsc = status_get_sc(target);
+			if (sd != nullptr && pc_checkskill(sd, AS_POISONREACT) > 0 && tsc != nullptr && (tsc->getSCE(SC_POISON) != nullptr || tsc->getSCE(SC_DPOISON) != nullptr)) {
+				ep_atk *= 2;
+			}
+			if (ep_atk > 0) {
+				ATK_ADD(wd->damage, wd->damage2, ep_atk);
+			}
+		}
 		if (sc->getSCE(SC_AURABLADE)
 #ifndef RENEWAL
 			&& skill_id != LK_SPIRALPIERCE && skill_id != ML_SPIRALPIERCE
@@ -4993,12 +5011,6 @@ static void battle_calc_attack_post_defense(struct Damage* wd, block_list *src,b
 	battle_min_damage(*wd, *src, skill_id, 1);
 
 #ifdef RENEWAL
-	switch (skill_id) {
-		case AS_SONICBLOW:
-			if(sd && pc_checkskill(sd,AS_SONICACCEL)>0)
-				ATK_ADDRATE(wd->damage, wd->damage2, 90);
-			break;
-	}
 #endif
 }
 
@@ -5255,14 +5267,26 @@ static void battle_calc_weapon_final_atk_modifiers(struct Damage* wd, block_list
 			status_change_end(target, SC_REJECTSWORD);
 	}
 
-	// Poison React Envenom Level 5 Autocast
-	if (tsc != nullptr && wd->damage > 0) {
-		if (status_change_entry* sce = tsc->getSCE(SC_POISONREACT); sce != nullptr && rnd_chance_official(sce->val3, 100)) {
-			if (status_check_skilluse(target, src, TF_POISON, 0))
-				skill_attack(BF_WEAPON, target, target, src, TF_POISON, 5, gettick(), 0);
-			// Counter is reduced even if the autocast fails
-			if (--sce->val2 <= 0)
+	// [RO Sandbox] Poison React: 100% chance on any physical hit to autocast highest learned Envenom
+	if (tsc != nullptr && wd->damage > 0 && (wd->flag & BF_WEAPON)) {
+		if (status_change_entry* sce = tsc->getSCE(SC_POISONREACT); sce != nullptr) {
+			uint16 envenom_lv = 5;
+			if (const map_session_data* tsd_pr = BL_CAST(BL_PC, target); tsd_pr != nullptr) {
+				envenom_lv = std::max<uint16>(1, pc_checkskill(tsd_pr, TF_POISON));
+			}
+			if (status_check_skilluse(target, src, TF_POISON, 0)) {
+				skill_attack(BF_WEAPON, target, target, src, TF_POISON, envenom_lv, gettick(), 0);
+			}
+			if (--sce->val2 <= 0) {
 				status_change_end(target, SC_POISONREACT);
+			}
+		}
+	}
+	// [RO Sandbox] Lethal Cuts: Critical hits have +10% chance per level to inflict Bleed (15s, refresh only)
+	if (sd != nullptr && wd->damage > 0 && (wd->type == DMG_CRITICAL || wd->type == DMG_MULTI_HIT_CRITICAL || (wd->flag & BDMG_CRIT))) {
+		uint16 lc_lv = pc_checkskill(sd, GC_WEAPONCRUSH);
+		if (lc_lv > 0 && rnd() % 100 < 10 * (int32)lc_lv) {
+			status_change_start(src, target, SC_BLEEDING, 10000, lc_lv, lc_lv, 0, 0, 15000, SCSTART_NOAVOID);
 		}
 	}
 
@@ -5620,7 +5644,8 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 			// CritAtkRate modifier
 			if (wd.type == DMG_CRITICAL || wd.type == DMG_MULTI_HIT_CRITICAL) {
 				if (skill_id > 0) {
-					wd.damage += (int64)floor((float)(wd.damage * sd->bonus.crit_atk_rate / 200));
+					int32 eff_crit_atk = (skill_id == AS_GRIMTOOTH) ? (sd->bonus.crit_atk_rate * 80 / 100) : sd->bonus.crit_atk_rate;
+					wd.damage += (int64)floor((float)(wd.damage * eff_crit_atk / 200));
 					if (is_attack_left_handed(src, skill_id))
 						wd.damage2 += (int64)floor((float)(wd.damage2 * sd->bonus.crit_atk_rate / 200));
 				}
@@ -6419,13 +6444,6 @@ struct Damage battle_calc_misc_attack(block_list *src,block_list *target,uint16 
 	}
 
 	switch (skill_id) {
-		case TF_THROWSTONE:
-			if (sd)
-				md.damage = 50;
-			else
-				md.damage = 30;
-			md.flag |= BF_WEAPON;
-			break;
 		case NPC_KILLING_AURA:
 			md.damage = 10000;
 			break;
@@ -7307,18 +7325,7 @@ enum damage_lv battle_weapon_attack(block_list* src, block_list* target, t_tick 
 		}
 	}
 
-	// Poison React counter activates on attacks from poison-element enemies as well as normal poison attacks
-	if (tsc != nullptr && ((src->type != BL_PC && sstatus->def_ele == ELE_POISON) || sstatus->rhw.ele == ELE_POISON)) {
-		if (status_change_entry* sce = tsc->getSCE(SC_POISONREACT); sce != nullptr && sce->val4 == 0) {
-			// Next normal attack will receive a damage boost
-			sce->val4 = 1;
-
-			// The target will start attacking instead of the source
-			unit_attack(target, src->id, 0);
-
-			return ATK_BLOCK;
-		}
-	}
+	// [RO Sandbox] Poison React Boosted Counter removed; handled on physical damage receipt above
 
 	if( tsc && tsc->getSCE(SC_BLADESTOP_WAIT) &&
 #ifndef RENEWAL
@@ -7464,6 +7471,12 @@ enum damage_lv battle_weapon_attack(block_list* src, block_list* target, t_tick 
 	damage = wd.damage + wd.damage2;
 	if( damage > 0 && src != target )
 	{
+		// [RO Sandbox] Critical Acceleration: gain 1 stack on every Critical Hit
+		if (sd && (wd.type == DMG_CRITICAL || wd.type == DMG_MULTI_HIT_CRITICAL)) {
+			if (uint16 ca_lv = pc_checkskill(sd, AS_SONICACCEL); ca_lv > 0) {
+				pc_crit_accel_add_stack(*sd, ca_lv, tick);
+			}
+		}
 		if (sc && sc->getSCE(SC_DUPLELIGHT) && (wd.flag & BF_SHORT)) { // Activates only from regular melee damage. Success chance is separate for both duple light attacks.
 			uint16 duple_rate = 10 + 2 * sc->getSCE(SC_DUPLELIGHT)->val1;
 
@@ -7472,6 +7485,12 @@ enum damage_lv battle_weapon_attack(block_list* src, block_list* target, t_tick 
 
 			if (rand() % 100 < duple_rate)
 				skill_castend_damage_id(src, target, AB_DUPLELIGHT_MAGIC, sc->getSCE(SC_DUPLELIGHT)->val1, tick, flag | SD_LEVEL);
+		}
+		if (sc && sd && sd->status.weapon == W_KATAR) {
+			if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES); sce != nullptr && sce->val4 >= 1000) {
+				// [RO Sandbox] Rapid Strikes + Katar Sonic Blow passive: 15% chance to Stun for 2.5s
+				sc_start(src, target, SC_STUN, 15, sce->val1, 2500);
+			}
 		}
 	}
 

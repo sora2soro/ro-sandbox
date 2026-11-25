@@ -1449,6 +1449,8 @@ enum sc_type : int16 {
 	// [RO Sandbox] Rapid Strikes (Thief reskin of Adrenaline Rush)
 	SC_RSTRIKES,
 
+	SC_PHANTOMLEAP,
+	SC_POISON_IMMUNITY,
 	SC_MAX, //Automatically updated max, used in for's to check we are within bounds.
 };
 

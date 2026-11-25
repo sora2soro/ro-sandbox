@@ -1,0 +1,145 @@
+[1mdiff --git a/conf/battle/items.conf b/conf/battle/items.conf[m
+[1mindex c5d26a7cb..dbcbb5ec3 100644[m
+[1m--- a/conf/battle/items.conf[m
+[1m+++ b/conf/battle/items.conf[m
+[36m@@ -32,7 +32,7 @@[m [mvending_tax_min: 100000000[m
+ buyer_name: yes[m
+ [m
+ // Forging success rate. (Note 2)[m
+[31m-weapon_produce_rate: 150[m
+[32m+[m[32mweapon_produce_rate: 15000[m
+ [m
+ // Prepare Potion success rate. (Note 2)[m
+ potion_produce_rate: 150[m
+[1mdiff --git a/conf/battle/player.conf b/conf/battle/player.conf[m
+[1mindex bf6bd671a..a95d5273b 100644[m
+[1m--- a/conf/battle/player.conf[m
+[1m+++ b/conf/battle/player.conf[m
+[36m@@ -28,7 +28,7 @@[m [mrestart_hp_rate: 0[m
+ restart_sp_rate: 0[m
+ [m
+ // Can a normal player by-pass the skill tree? (Note 1)[m
+[31m-player_skillfree: no[m
+[32m+[m[32mplayer_skillfree: yes[m
+ [m
+ // When set to yes, forces skill points gained from 1st class to be put into 1st class[m
+ // skills, and forces novice skill points to be put into the basic skill. (Note 1)[m
+[36m@@ -36,7 +36,7 @@[m [mplayer_skillup_limit: yes[m
+ [m
+ // Quest skills can be learned? (Note 1)[m
+ // Setting this to yes can open an exploit on your server![m
+[31m-quest_skill_learn: no[m
+[32m+[m[32mquest_skill_learn: yes[m
+ [m
+ // When skills are reset, quest skills are reset as well? (Note 1)[m
+ // Setting this to yes can open an exploit on your server![m
+[36m@@ -54,7 +54,7 @@[m [mbasic_skill_check: yes[m
+ player_invincible_time: 3000[m
+ [m
+ // The time interval for HP to restore naturally. (in milliseconds)[m
+[31m-natural_healhp_interval: 6000[m
+[32m+[m[32mnatural_healhp_interval: 1000[m
+ [m
+ // The time interval for SP to restore naturally. (in milliseconds)[m
+ natural_healsp_interval: 8000[m
+[36m@@ -66,27 +66,27 @@[m [mnatural_heal_skill_interval: 10000[m
+ // Depending on this configuration you may need to change the corresponding TGA image file[m
+ // in your data in order to show the proper percentage in the status icon.[m
+ // Default on official servers: 50 for Pre-renewal, 70 for Renewal[m
+[31m-//natural_heal_weight_rate: 70[m
+[32m+[m[32m//natural_heal_weight_rate: 80[m
+ [m
+ // The maximum weight for a character to get an item from item boxes. (Note 2)[m
+ // Default on official servers: 70 for Pre-renewal, 90 for Renewal[m
+[31m-//open_box_weight_rate: 90[m
+[32m+[m[32m//open_box_weight_rate: 95[m
+ [m
+ // The maximum weight for a character to carry before entering the major overweight state. (Note 2)[m
+ // In this state the character cannot heal naturally, attack or use skills.[m
+[31m-major_overweight_rate: 90[m
+[32m+[m[32mmajor_overweight_rate: 99[m
+ [m
+ // Maximum atk speed. (Default 190, Highest allowed 199)[m
+[31m-max_aspd: 190[m
+[32m+[m[32mmax_aspd: 198[m
+ [m
+ // Same as max_aspd, but for 3rd classes. (Default 193, Highest allowed 199)[m
+[31m-max_third_aspd: 193[m
+[32m+[m[32mmax_third_aspd: 199[m
+ [m
+ // Max ASPD for extended class (Kagerou/Oboro and Rebellion). (Default 193, Highest allowed 199)[m
+[31m-max_extended_aspd: 193[m
+[32m+[m[32mmax_extended_aspd: 199[m
+ [m
+ // Max ASPD for Summoner Class (Doram). (Default 193, Highest allowed 199)[m
+[31m-max_summoner_aspd: 193[m
+[32m+[m[32mmax_summoner_aspd: 199[m
+ [m
+ // Maximum walk speed rate (200 would be capped to twice the normal speed)[m
+ max_walk_speed: 300[m
+[1mdiff --git a/conf/groups.yml b/conf/groups.yml[m
+[1mindex ce4d0b18d..2a26b38ec 100644[m
+[1m--- a/conf/groups.yml[m
+[1m+++ b/conf/groups.yml[m
+[36m@@ -48,6 +48,7 @@[m [mBody:[m
+     Commands:[m
+       changedress: true[m
+       resurrect: true[m
+[32m+[m[32m      autoloot: true[m
+     Permissions:[m
+       # without this basic permissions regular players could not trade or party[m
+       can_trade: true[m
+[1mdiff --git a/db/pre-re/skill_db.yml b/db/pre-re/skill_db.yml[m
+[1mindex 7b1bd6fe9..d40df9b66 100644[m
+[1m--- a/db/pre-re/skill_db.yml[m
+[1m+++ b/db/pre-re/skill_db.yml[m
+[36m@@ -10172,28 +10172,28 @@[m [mBody:[m
+     Hit: Single[m
+     HitCount: 1[m
+     Element: Weapon[m
+[31m-    CastTime: 700[m
+[32m+[m[32m    CastTime: 100[m
+     AfterCastActDelay:[m
+       - Level: 1[m
+[31m-        Time: 1000[m
+[32m+[m[32m        Time: 100[m
+       - Level: 2[m
+[31m-        Time: 1200[m
+[32m+[m[32m        Time: 100[m
+       - Level: 3[m
+[31m-        Time: 1400[m
+[32m+[m[32m        Time: 100[m
+       - Level: 4[m
+[31m-        Time: 1600[m
+[32m+[m[32m        Time: 100[m
+       - Level: 5[m
+[31m-        Time: 1800[m
+[32m+[m[32m        Time: 100[m
+       - Level: 6[m
+[31m-        Time: 2000[m
+[32m+[m[32m        Time: 100[m
+       - Level: 7[m
+[31m-        Time: 2200[m
+[32m+[m[32m        Time: 100[m
+       - Level: 8[m
+[31m-        Time: 2400[m
+[32m+[m[32m        Time: 100[m
+       - Level: 9[m
+[31m-        Time: 2600[m
+[32m+[m[32m        Time: 100[m
+       - Level: 10[m
+[31m-        Time: 2800[m
+[32m+[m[32m        Time: 100[m
+     Requires:[m
+       SpCost:[m
+         - Level: 1[m
+[1mdiff --git a/db/skill_damage_db.txt b/db/skill_damage_db.txt[m
+[1mindex 34a04fc53..d5a70ed67 100644[m
+[1m--- a/db/skill_damage_db.txt[m
+[1m+++ b/db/skill_damage_db.txt[m
+[36m@@ -34,3 +34,5 @@[m
+ // MC_MAMMONITE,BL_PC,1,50 // In normal maps, players deal +50% damage to other players with Mammonite.[m
+ // MO_EXTREMITYFIST,BL_PC,6,-50 // In PVP and GVG, players deal -50% (half) damage to other players with Asura Strike.[m
+ // AB_ADORAMUS,BL_PC,6,50,0,10,15 // In PVP and GVG, players deal +50% damage to other players, +0% to mobs, +10% to bosses, and +15% to other with Adoramus.[m
+[32m+[m
+[32m+[m[32mASC_BREAKER,BL_PC,1,0,1000[m

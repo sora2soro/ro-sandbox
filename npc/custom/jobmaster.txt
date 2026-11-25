@@ -119,7 +119,7 @@ function	Check_Riding	{
 	return;
 }
 function	Check_SkillPoints	{
-	if (.SkillPointCheck && SkillPoint) {
+	if (.SkillPointCheck && BaseClass == Job_Novice && SkillPoint) {
 		mes "Please use all your skill points before proceeding.";
 		close;
 	}

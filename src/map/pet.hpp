@@ -195,6 +195,7 @@ struct pet_data : public block_list {
 	int32 move_fail_count;
 	t_tick next_walktime,last_thinktime;
 	uint16 rate_fix;	//Support rate as modified by intimacy (1000 = 100%) [Skotlex]
+	uint8 feed_streak = 0;	// [RO Sandbox] Continuous feeding streak without overfeeding, hunger, or owner death
 
 	struct pet_recovery* recovery;
 	struct pet_bonus* bonus;

@@ -298,11 +298,11 @@ Body:
       - Name: TF_SPRINKLESAND
         MaxLevel: 1
       - Name: TF_BACKSLIDING
-        MaxLevel: 1
+        MaxLevel: 10
       - Name: TF_PICKSTONE
         MaxLevel: 1
       - Name: TF_THROWSTONE
-        MaxLevel: 1
+        MaxLevel: 10
   - Job: Knight
     Inherit:
       Novice: true
@@ -782,7 +782,7 @@ Body:
           - Name: TF_HIDING
             Level: 2
       - Name: AS_SONICBLOW
-        MaxLevel: 10
+        MaxLevel: 5
         Requires:
           - Name: AS_KATAR
             Level: 4

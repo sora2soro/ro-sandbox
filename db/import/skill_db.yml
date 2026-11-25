@@ -357,13 +357,38 @@ Body:
     Duration1: 2000
   - Id: 136
     Name: AS_SONICBLOW
-    Cooldown: 7500
+    TargetType: Passive
+    MaxLevel: 5
   - Id: 148
     Name: AC_CHARGEARROW
     CastTime: 0
   - Id: 150
     Name: TF_BACKSLIDING
-    Cooldown: 7000
+    MaxLevel: 10
+    Flags:
+      IsQuest: false
+      AllowWhenHidden: true
+    Cooldown:
+      - Level: 1
+        Time: 10000
+      - Level: 2
+        Time: 9000
+      - Level: 3
+        Time: 8000
+      - Level: 4
+        Time: 7000
+      - Level: 5
+        Time: 6000
+      - Level: 6
+        Time: 5000
+      - Level: 7
+        Time: 4000
+      - Level: 8
+        Time: 4000
+      - Level: 9
+        Time: 4000
+      - Level: 10
+        Time: 4000
   - Id: 212
     Name: RG_BACKSTAP
     AfterCastActDelay: 0
@@ -391,3 +416,125 @@ Body:
       Weapon:
         Dagger: true
         Bow: true
+        Katar: true
+  - Id: 152
+    Name: TF_THROWSTONE
+    MaxLevel: 10
+    Type: Weapon
+    Element: Weapon
+    Requires:
+      Ammo:
+        Throwweapon: true
+      AmmoAmount: 1
+    DamageFlags:
+      IgnoreFlee: true
+    Flags:
+      IsQuest: false
+  - Id: 139
+    Name: AS_POISONREACT
+    Duration1: 12000
+    Cooldown:
+      - Level: 1
+        Time: 20000
+      - Level: 2
+        Time: 19444
+      - Level: 3
+        Time: 18889
+      - Level: 4
+        Time: 18333
+      - Level: 5
+        Time: 17778
+      - Level: 6
+        Time: 17222
+      - Level: 7
+        Time: 16667
+      - Level: 8
+        Time: 16111
+      - Level: 9
+        Time: 15556
+      - Level: 10
+        Time: 15000
+  - Id: 140
+    Name: AS_VENOMDUST
+    Type: Magic
+    DamageFlags:
+      NoDamage: false
+  - Id: 141
+    Name: AS_SPLASHER
+    TargetType: Passive
+    SplashArea: 3
+    Duration1: 2500
+    DamageFlags:
+      NoDamage: false
+      IgnoreAtkCard: true
+      IgnoreFlee: true
+    Requires:
+      SpCost: 0
+      ItemCost:
+        - Item: Red_Gemstone
+          Amount: 0
+  - Id: 378
+    Name: ASC_EDP
+    Description: Conjure Deadly Poison
+  - Id: 2024
+    Name: GC_RESEARCHNEWPOISON
+    Description: Toxicology
+    MaxLevel: 5
+    TargetType: Passive
+  - Id: 2030
+    Name: GC_WEAPONCRUSH
+    Description: Lethal Cuts
+    MaxLevel: 10
+    TargetType: Passive
+  - Id: 2023
+    Name: GC_DARKILLUSION
+    Description: Phantom Leap
+    MaxLevel: 5
+    Type: Weapon
+    TargetType: Support
+    DamageFlags:
+      NoDamage: true
+    Flags:
+      AllowWhenHidden: true
+    Range:
+      - Level: 1
+        Size: 5
+      - Level: 2
+        Size: 6
+      - Level: 3
+        Size: 7
+      - Level: 4
+        Size: 8
+      - Level: 5
+        Size: 8
+    Cooldown: 5000
+    Requires:
+      SpCost: 20
+  - Id: 137
+    Name: AS_GRIMTOOTH
+    SplashArea: 2
+    DamageFlags:
+      Critical: true
+  - Id: 211
+    Name: RG_STEALCOIN
+    Range: -1
+  - Id: 1004
+    Name: AS_VENOMKNIFE
+    Description: Twin Needle
+    MaxLevel: 5
+    Range: 7
+    Element: Poison
+    Cooldown: 2000
+    AfterCastActDelay: 0
+    AfterCastWalkDelay: 0
+    Requires:
+      Ammo:
+        Dagger: true
+      AmmoAmount: 1
+    Status: Dpoison
+  - Id: 1003
+    Name: AS_SONICACCEL
+    Description: Critical Acceleration
+    MaxLevel: 5
+    Flags:
+      IsQuest: false

@@ -1377,8 +1377,8 @@ int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id,
 						if (rnd() % 1000 <= rate)
 							skill_castend_damage_id(src, bl, WH_HAWKRUSH, skill, tick, 0);
 					}
-					// Gank
-					if(dstmd && sd->status.weapon != W_BOW &&
+					// Gank [RO Sandbox] Usable with any weapon
+					if(dstmd &&
 						(skill=pc_checkskill(sd,RG_SNATCHER)) > 0 &&
 						(skill*15 + 55) + pc_checkskill(sd,TF_STEAL)*10 > rnd()%1000) {
 						if(pc_steal_item(sd,bl,pc_checkskill(sd,TF_STEAL)))
@@ -1396,7 +1396,7 @@ int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id,
 							skill_get_time2(AS_ENCHANTPOISON,sce->val1),SCSTART_NONE);
 					// Enchant Deadly Poison gives a chance to deadly poison attacked enemies
 					if((sce=sc->getSCE(SC_EDP)))
-						sc_start4(src,bl,SC_DPOISON,sce->val2, sce->val1,src->id,0,0,
+						sc_start4(src,bl,SC_DPOISON,sce->val2 + 1300, sce->val1,src->id,0,0,
 							skill_get_time2(ASC_EDP,sce->val1));
 					if ((sce = sc->getSCE(SC_LUXANIMA)) && rnd() % 100 < sce->val2)
 						skill_castend_nodamage_id(src, bl, RK_STORMBLAST, 1, tick, 0);
@@ -2992,6 +2992,13 @@ int64 skill_attack (int32 attack_type, block_list* src, block_list *dsrc, block_
 				dmg.blewcount = 10;
 			dmg.amotion = 0; //Disable delay or attack will do no damage since source is dead by the time it takes effect. [Skotlex]
 			[[fallthrough]];
+		case AS_GRIMTOOTH:
+			if (dmg.type == DMG_CRITICAL || dmg.type == DMG_MULTI_HIT_CRITICAL) {
+				clif_damage(*src,*bl,tick,dmg.amotion,dmg.dmotion,damage,dmg.div_,dmg.type,dmg.damage2,false);
+				break;
+			}
+			clif_skill_damage(*dsrc,*bl,tick,dmg.amotion,dmg.dmotion,damage,dmg.div_,skill_id,skill_lv,dmg_type);
+			break;
 		case HVAN_EXPLOSION:
 		case KN_AUTOCOUNTER:
 		case NPC_CRITICALSLASH:
@@ -7054,6 +7061,10 @@ int32 skill_unit_onplace_timer(skill_unit *unit, block_list *bl, t_tick tick)
 		case UNT_VENOMDUST:
 			if(tsc && !tsc->getSCE(type))
 				status_change_start(ss,bl,type,10000,sg->skill_lv,sg->src_id,0,0,skill_get_time2(sg->skill_id,sg->skill_lv),SCSTART_NONE);
+			// [RO Sandbox] Venom Dust deals an additional 1 * MATK Poison damage per interval
+			if (ss != nullptr && bl != nullptr && !status_isdead(*bl)) {
+				skill_attack(BF_MAGIC, ss, unit, bl, sg->skill_id, sg->skill_lv, tick, 0);
+			}
 			break;
 
 		case UNT_MAGENTATRAP:
@@ -9545,27 +9556,41 @@ bool skill_check_condition_castend( map_session_data& sd, uint16 skill_id, uint1
 			return false;
 		}
 	}
-
-	for( i = 0; i < MAX_SKILL_ITEM_REQUIRE; ++i ) {
-		if( !require.itemid[i] )
-			continue;
-		index[i] = pc_search_inventory(&sd,require.itemid[i]);
-		if( index[i] < 0 || sd.inventory.u.items_inventory[index[i]].amount < require.amount[i] ) {
-			if( require.itemid[i] == ITEMID_HOLY_WATER )
-				clif_skill_fail( sd, skill_id, USESKILL_FAIL_HOLYWATER ); //Holy water is required.
-			else if( require.itemid[i] == ITEMID_RED_GEMSTONE )
-				clif_skill_fail( sd, skill_id, USESKILL_FAIL_REDJAMSTONE ); //Red gemstone is required.
-			else if( require.itemid[i] == ITEMID_BLUE_GEMSTONE )
-				clif_skill_fail( sd, skill_id, USESKILL_FAIL_BLUEJAMSTONE ); //Blue gemstone is required.
-			else if( require.itemid[i] == ITEMID_PAINT_BRUSH )
-				clif_skill_fail( sd, skill_id, USESKILL_FAIL_PAINTBRUSH ); //Paint brush is required.
-			else if( require.itemid[i] == ITEMID_ANCILLA )
-				clif_skill_fail( sd, skill_id, USESKILL_FAIL_ANCILLA ); //Ancilla is required.
-			else
-				clif_skill_fail( sd, skill_id, USESKILL_FAIL_NEED_ITEM, require.amount[i], require.itemid[i] ); // [%s] required '%d' amount.
-			return false;
+bool has_throwstone_gem = false;
+	if (skill_id == TF_THROWSTONE) {
+		int16 ammo_idx = sd.equip_index[EQI_AMMO];
+		if (ammo_idx >= 0 && sd.inventory_data[ammo_idx] != nullptr) {
+			t_itemid ammo_id = sd.inventory.u.items_inventory[ammo_idx].nameid;
+			if (ammo_id == 715 || ammo_id == 716 || ammo_id == 717 || ammo_id == 30000) {
+				has_throwstone_gem = true;
+			}
 		}
 	}
+
+	if (!has_throwstone_gem) {
+		for( i = 0; i < MAX_SKILL_ITEM_REQUIRE; ++i ) {
+			if( !require.itemid[i] )
+				continue;
+			index[i] = pc_search_inventory(&sd,require.itemid[i]);
+			if( index[i] < 0 || sd.inventory.u.items_inventory[index[i]].amount < require.amount[i] ) {
+				if( require.itemid[i] == ITEMID_HOLY_WATER )
+					clif_skill_fail( sd, skill_id, USESKILL_FAIL_HOLYWATER );
+				else if( require.itemid[i] == ITEMID_RED_GEMSTONE )
+					clif_skill_fail( sd, skill_id, USESKILL_FAIL_REDJAMSTONE );
+				else if( require.itemid[i] == ITEMID_BLUE_GEMSTONE )
+					clif_skill_fail( sd, skill_id, USESKILL_FAIL_BLUEJAMSTONE );
+				else if( require.itemid[i] == ITEMID_PAINT_BRUSH )
+					clif_skill_fail( sd, skill_id, USESKILL_FAIL_PAINTBRUSH );
+				else if( require.itemid[i] == ITEMID_ANCILLA )
+					clif_skill_fail( sd, skill_id, USESKILL_FAIL_ANCILLA );
+				else
+					clif_skill_fail( sd, skill_id, USESKILL_FAIL_NEED_ITEM, require.amount[i], require.itemid[i] );
+				return false;
+			}
+		}
+	}
+
+		
 
 	/* check the status required */
 	if (!require.status.empty()) {
@@ -9673,7 +9698,7 @@ void skill_consume_requirement(map_session_data *sd, uint16 skill_id, uint16 ski
 			pc_payzeny(sd,require.zeny,LOG_TYPE_CONSUME);
 		}
 	}
-
+	
 	if( type&2 ) {
 		switch (skill_id) {
 			case MC_IDENTIFY:
@@ -9684,42 +9709,54 @@ void skill_consume_requirement(map_session_data *sd, uint16 skill_id, uint16 ski
 
 		status_change *sc = &sd->sc;
 		int32 n,i;
-
 		if( sc->empty() )
-			sc = nullptr;
-
-		for( i = 0; i < MAX_SKILL_ITEM_REQUIRE; ++i )
-		{
-			if( !require.itemid[i] )
-				continue;
-
-			if( itemdb_group.item_exists(IG_GEMSTONE, require.itemid[i]) && skill_id != HW_GANBANTEIN && sc && sc->getSCE(SC_SPIRIT) && sc->getSCE(SC_SPIRIT)->val2 == SL_WIZARD )
-				continue; //Gemstones are checked, but not substracted from inventory.
-
-			switch( skill_id ){
-				case SA_SEISMICWEAPON:
-					if( sc && sc->getSCE(SC_UPHEAVAL_OPTION) && rnd()%100 < 50 )
-						continue;
-					break;
-				case SA_FLAMELAUNCHER:
-				case SA_VOLCANO:
-					if( sc && sc->getSCE(SC_TROPIC_OPTION) && rnd()%100 < 50 )
-						continue;
-					break;
-				case SA_FROSTWEAPON:
-				case SA_DELUGE:
-					if( sc && sc->getSCE(SC_CHILLY_AIR_OPTION) && rnd()%100 < 50 )
-						continue;
-					break;
-				case SA_LIGHTNINGLOADER:
-				case SA_VIOLENTGALE:
-					if( sc && sc->getSCE(SC_WILD_STORM_OPTION) && rnd()%100 < 50 )
-						continue;
-					break;
+		sc = nullptr;
+		bool consumed_throwstone_gem = false;
+		if (skill_id == TF_THROWSTONE) {
+			int16 ammo_idx = sd->equip_index[EQI_AMMO];
+			if (ammo_idx >= 0 && sd->inventory_data[ammo_idx] != nullptr) {
+				t_itemid ammo_id = sd->inventory.u.items_inventory[ammo_idx].nameid;
+				if (ammo_id == 715 || ammo_id == 716 || ammo_id == 717 || ammo_id == 30000) {
+					pc_delitem(sd, ammo_idx, 1, 0, 1, LOG_TYPE_CONSUME);
+					consumed_throwstone_gem = true;
+				}
 			}
+		}
 
-			if( (n = pc_search_inventory(sd,require.itemid[i])) >= 0 )
-				pc_delitem(sd,n,require.amount[i],0,1,LOG_TYPE_CONSUME);
+	if (!consumed_throwstone_gem) {
+			for( i = 0; i < MAX_SKILL_ITEM_REQUIRE; ++i )
+			{
+				if( !require.itemid[i] )
+					continue;
+
+				if( itemdb_group.item_exists(IG_GEMSTONE, require.itemid[i]) && skill_id != HW_GANBANTEIN && sc && sc->getSCE(SC_SPIRIT) && sc->getSCE(SC_SPIRIT)->val2 == SL_WIZARD )
+					continue;
+
+				switch( skill_id ){
+					case SA_SEISMICWEAPON:
+						if( sc && sc->getSCE(SC_UPHEAVAL_OPTION) && rnd()%100 < 50 )
+							continue;
+						break;
+					case SA_FLAMELAUNCHER:
+					case SA_VOLCANO:
+						if( sc && sc->getSCE(SC_TROPIC_OPTION) && rnd()%100 < 50 )
+							continue;
+						break;
+					case SA_FROSTWEAPON:
+					case SA_DELUGE:
+						if( sc && sc->getSCE(SC_CHILLY_AIR_OPTION) && rnd()%100 < 50 )
+							continue;
+						break;
+					case SA_LIGHTNINGLOADER:
+					case SA_VIOLENTGALE:
+						if( sc && sc->getSCE(SC_WILD_STORM_OPTION) && rnd()%100 < 50 )
+							continue;
+						break;
+				}
+
+				if( (n = pc_search_inventory(sd,require.itemid[i])) >= 0 )
+					pc_delitem(sd,n,require.amount[i],0,1,LOG_TYPE_CONSUME);
+			}
 		}
 	}
 }
@@ -9854,6 +9891,12 @@ struct s_skill_condition skill_get_requirement(map_session_data* sd, uint16 skil
 	}
 
 	req.status = skill->require.status;
+	if (skill_id == AS_GRIMTOOTH) {
+		status_change* sc_gt = status_get_sc(sd);
+		if (sc_gt != nullptr && (sc_gt->getSCE(SC_HIDING) != nullptr || sc_gt->getSCE(SC_CLOAKING) != nullptr || sc_gt->getSCE(SC_CLOAKINGEXCEED) != nullptr)) {
+			req.status.clear();
+		}
+	}
 	req.eqItem = skill->require.eqItem;
 
 	// Level dependence flag is determined based on the ItemCost Level label
@@ -14181,9 +14224,9 @@ void skill_init_unit_layout (void) {
 					}
 					break;
 				case AS_VENOMDUST: {
-						static const int32 dx[] = {-1, 0, 0, 0, 1};
-						static const int32 dy[] = { 0,-1, 0, 1, 0};
-						skill_unit_layout[pos].count = 5;
+						static const int32 dx[] = {-2,-1,0,1,2,-2,-1,0,1,2,-2,-1,0,1,2,-2,-1,0,1,2,-2,-1,0,1,2};
+						static const int32 dy[] = {-2,-2,-2,-2,-2,-1,-1,-1,-1,-1,0,0,0,0,0,1,1,1,1,1,2,2,2,2,2};
+						skill_unit_layout[pos].count = 25;
 						memcpy(skill_unit_layout[pos].dx,dx,sizeof(dx));
 						memcpy(skill_unit_layout[pos].dy,dy,sizeof(dy));
 					}

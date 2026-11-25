@@ -22,8 +22,6 @@ void SkillSonicBlow::calculateSkillRatio(const Damage *wd, const block_list *src
 	const map_session_data* sd = BL_CAST( BL_PC, src );
 
 	base_skillratio += 200 + 50 * skill_lv;
-	if (sd && pc_checkskill(sd, AS_SONICACCEL) > 0)
-		base_skillratio += base_skillratio / 10;
 #endif
 }
 
@@ -37,12 +35,4 @@ void SkillSonicBlow::applyAdditionalEffects(block_list *src, block_list *target,
 }
 
 void SkillSonicBlow::modifyHitRate(int16& hit_rate, const block_list* src, const block_list* target, uint16 skill_lv) const {
-	const map_session_data* sd = BL_CAST( BL_PC, src );
-
-	if(sd && pc_checkskill(sd,AS_SONICACCEL) > 0)
-#ifdef RENEWAL
-		hit_rate += hit_rate * 90 / 100;
-#else
-		hit_rate += hit_rate * 50 / 100;
-#endif
 }

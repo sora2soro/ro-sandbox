@@ -990,3 +990,45 @@ Body:
     Buy: 2205
     Sell: 1102
     Weight: 150
+  - Id: 715
+    AegisName: Yellow_Gemstone
+    Name: Yellow Gemstone
+    Type: Ammo
+    SubType: ThrowWeapon
+    Element: Earth
+    Locations:
+      Ammo: true
+  - Id: 716
+    AegisName: Red_Gemstone
+    Name: Red Gemstone
+    Type: Ammo
+    SubType: ThrowWeapon
+    Element: Fire
+    Locations:
+      Ammo: true
+  - Id: 717
+    AegisName: Blue_Gemstone
+    Name: Blue Gemstone
+    Type: Ammo
+    SubType: ThrowWeapon
+    Element: Water
+    Locations:
+      Ammo: true
+  - Id: 30000
+    AegisName: Green_Gemstone
+    Name: Green Gemstone
+    Type: Ammo
+    SubType: ThrowWeapon
+    Element: Wind
+    Locations:
+      Ammo: true
+  - Id: 7049
+    AegisName: Stone
+    Name: Stone
+    Type: Ammo
+    SubType: ThrowWeapon
+    Element: Neutral
+    Locations:
+      Ammo: true
+
+

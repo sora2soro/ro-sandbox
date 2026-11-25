@@ -3,44 +3,125 @@
 
 #include "skill_factory_custom.hpp"
 
+#include <algorithm>
+
 #include "map/clif.hpp"
 #include "map/map.hpp"
 #include "map/pc.hpp"
 #include "map/status.hpp"
 
 #include "../merchant/adrenalinerush.hpp"
+#include "map/unit.hpp"
 
-// [RO Sandbox] Phase 6 Character Rework. The client only activates skills it was
-// built with, so custom actives are reskins of existing native skills, with the
-// effect branched by the caster's job. This factory runs first, so it wins over
-// the donor skill's own job factory.
-
-// Rapid Strikes: a Thief's Adrenaline Rush. A short, strong attack-speed and
-// accuracy burst (+190% each) at the cost of -75% damage dealt. Other jobs keep
-// normal Adrenaline Rush.
+// [RO Sandbox] Rapid Strikes (BS_ADRENALINE reskin for Thief/Assassin)
+// Base (Lv 1..5):
+//   Lv 1: ASPD +3, HIT +10, DMG -75%, 2.4s
+//   Lv 2: ASPD +5, HIT +20, DMG -70%, 2.4s
+//   Lv 3: ASPD +6, HIT +30, DMG -55%, 2.4s
+//   Lv 4: ASPD +7, HIT +40, DMG -50%, 2.6s
+//   Lv 5: ASPD +9, HIT +50, DMG -45%, 3.0s
+// Katar Passive Bonus (AS_SONICBLOW Lv 1..5 when wielding Katar):
+//   Lv 1: +4 ASPD, +10 HIT, +15% DMG, +0.2s
+//   Lv 2: +5 ASPD, +20 HIT, +20% DMG, +0.32s
+//   Lv 3: +6 ASPD, +30 HIT, +45% DMG, +0.4s
+//   Lv 4: +8 ASPD, +40 HIT, +50% DMG, +0.6s
+//   Lv 5: +9 ASPD, +50 HIT, +65% DMG, +1.2s
+//   + 15% chance to Stun for 2.5s on hit, locks weapon switching, displays Sonic Blow visual,
+//   and converts any excess total ASPD above 192 into +1% damage per excess ASPD.
 class SkillCustomAdrenalineRush : public SkillAdrenalineRush {
 public:
+void castendNoDamageId(block_list* src, block_list* target, uint16 skill_lv, t_tick tick, int32& flag) const override {
+map_session_data* sd = BL_CAST(BL_PC, src);
+
+if (sd != nullptr && (sd->class_ & MAPID_FIRSTMASK) == MAPID_THIEF) {
+static const int32 base_aspd[5] = { 3, 5, 6, 7, 9 };
+static const int32 base_hit[5]  = { 10, 20, 30, 40, 50 };
+static const int32 base_dmg[5]  = { -75, -70, -55, -50, -45 };
+static const t_tick base_dur[5] = { 2400, 2400, 2400, 2600, 3000 };
+
+int32 idx = std::clamp<int32>(skill_lv, 1, 5) - 1;
+int32 total_aspd = base_aspd[idx];
+int32 total_hit  = base_hit[idx];
+int32 total_dmg  = base_dmg[idx];
+t_tick duration  = base_dur[idx];
+bool has_katar_bonus = false;
+uint16 sb_lv = 0;
+
+if (sd->status.weapon == W_KATAR) {
+sb_lv = std::min<uint16>(5, pc_checkskill(sd, AS_SONICBLOW));
+if (sb_lv > 0) {
+static const int32 katar_aspd[5] = { 4, 5, 6, 8, 9 };
+static const int32 katar_hit[5]  = { 10, 20, 30, 40, 50 };
+static const int32 katar_dmg[5]  = { 15, 20, 45, 50, 65 };
+static const t_tick katar_dur[5] = { 200, 320, 400, 600, 1200 };
+
+int32 sidx = sb_lv - 1;
+total_aspd += katar_aspd[sidx];
+total_hit  += katar_hit[sidx];
+total_dmg  += katar_dmg[sidx];
+duration   += katar_dur[sidx];
+has_katar_bonus = true;
+}
+}
+
+// Encode katar flag (1000) + signed damage modifier offset (+200) into val4
+// Excess ASPD > 192 is computed dynamically in status.cpp and stored in upper digits (* 10000)
+int32 packed_val4 = (has_katar_bonus ? 1000 : 0) + (total_dmg + 200);
+bool started = sc_start4(src, src, SC_RSTRIKES, 100, skill_lv, total_aspd, total_hit, packed_val4, duration);
+
+if (has_katar_bonus) {
+clif_skill_nodamage(src, *src, AS_SONICBLOW, sb_lv, started);
+} else {
+clif_skill_nodamage(src, *src, getSkillId(), skill_lv, started);
+}
+return;
+}
+
+SkillAdrenalineRush::castendNoDamageId(src, target, skill_lv, tick, flag);
+}
+};
+
+
+class SkillCustomPhantomLeap : public SkillImpl {
+public:
+	SkillCustomPhantomLeap() : SkillImpl(GC_DARKILLUSION) {}
 	void castendNoDamageId(block_list* src, block_list* target, uint16 skill_lv, t_tick tick, int32& flag) const override {
 		map_session_data* sd = BL_CAST(BL_PC, src);
-
-		if (sd != nullptr && (sd->class_ & MAPID_FIRSTMASK) == MAPID_THIEF) {
-			t_tick duration = 3000 + 600 * skill_lv; // 3.6s at Lv1 .. 6s at Lv5 (max)
-			clif_skill_nodamage(src, *src, getSkillId(), skill_lv,
-				sc_start(src, src, SC_RSTRIKES, 100, skill_lv, duration));
+		status_change* sc = status_get_sc(src);
+		if (target == nullptr || sc == nullptr || (!sc->getSCE(SC_HIDING) && !sc->getSCE(SC_CLOAKING) && !sc->getSCE(SC_CLOAKINGEXCEED))) {
+			if (sd != nullptr) clif_skill_fail(*sd, getSkillId());
 			return;
 		}
-
-		SkillAdrenalineRush::castendNoDamageId(src, target, skill_lv, tick, flag);
+		int16 dir = map_calc_dir(src, target->x, target->y);
+		int16 dx = (dir > 0 && dir < 4) ? 1 : (dir > 4 ? -1 : 0);
+		int16 dy = (dir > 2 && dir < 6) ? 1 : ((dir == 7 || dir < 2) ? -1 : 0);
+		if (unit_movepos(src, target->x + dx, target->y + dy, 1, 1)) {
+			clif_blown(src);
+			bool started = sc_start(src, src, SC_PHANTOMLEAP, 100, skill_lv, 10000);
+			clif_skill_nodamage(src, *target, getSkillId(), skill_lv, started);
+		} else if (sd != nullptr) {
+			clif_skill_fail(*sd, getSkillId());
+		}
 	}
 };
 
-std::unique_ptr<const SkillImpl> SkillFactoryCustom::create(const e_skill skill_id) const {
-	switch (skill_id) {
-		case BS_ADRENALINE:
-			return std::make_unique<SkillCustomAdrenalineRush>();
-		default:
-			break;
+class SkillCustomVenomDust : public SkillImpl {
+public:
+	SkillCustomVenomDust() : SkillImpl(AS_VENOMDUST) {}
+	void castendPos2(block_list* src, int32 x, int32 y, uint16 skill_lv, t_tick tick, int32& flag) const override {
+		flag |= 1;
+		skill_unitsetting(src, getSkillId(), skill_lv, x, y, 0);
 	}
+	void calculateSkillRatio(const Damage* wd, const block_list* src, const block_list* target, uint16 skill_lv, int32& base_skillratio, int32 mflag) const override {}
+};
 
-	return nullptr;
+std::unique_ptr<const SkillImpl> SkillFactoryCustom::create(const e_skill skill_id) const {
+switch (skill_id) {
+case BS_ADRENALINE:
+return std::make_unique<SkillCustomAdrenalineRush>();
+default:
+break;
+}
+
+return nullptr;
 }

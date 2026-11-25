@@ -11,17 +11,36 @@ SkillStoneFling::SkillStoneFling() : SkillImpl(TF_THROWSTONE) {
 }
 
 void SkillStoneFling::applyAdditionalEffects(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32 attack_type, enum damage_lv dmg_lv) const {
-	map_session_data *sd = BL_CAST(BL_PC, src);
-	if (sd != nullptr) {
-		// Only blind if used by player and stun failed
-		if (!sc_start(src, target, SC_STUN, 3, skill_lv, skill_get_time(getSkillId(), skill_lv)))
-			sc_start(src, target, SC_BLIND, 3, skill_lv, skill_get_time2(getSkillId(), skill_lv));
-	} else {
-		// 5% stun chance and no blind chance when used by monsters
-		sc_start(src, target, SC_STUN, 5, skill_lv, skill_get_time(getSkillId(), skill_lv));
-	}
+map_session_data *sd = BL_CAST(BL_PC, src);
+if (sd != nullptr) {
+// Only blind if used by player and stun failed
+if (!sc_start(src, target, SC_STUN, 7 * skill_lv, skill_lv, skill_get_time(getSkillId(), skill_lv)))
+sc_start(src, target, SC_BLIND, 7, skill_lv, skill_get_time2(getSkillId(), skill_lv));
+} else {
+// 5% stun chance and no blind chance when used by monsters
+sc_start(src, target, SC_STUN, 5, skill_lv, skill_get_time(getSkillId(), skill_lv));
 }
-
+}
+void SkillStoneFling::calculateSkillRatio(const Damage *wd, const block_list *src, const block_list *target, uint16 skill_lv, int32 &skillratio, int32 mflag) const {
+skillratio += 25 * skill_lv;
+}
 void SkillStoneFling::castendDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32 &flag) const {
-	skill_attack(skill_get_type(getSkillId()), src, src, target, getSkillId(), skill_lv, tick, flag);
+skill_attack(skill_get_type(getSkillId()), src, src, target, getSkillId(), skill_lv, tick, flag);
+}
+void SkillStoneFling::modifyElement(const Damage& dmg, const block_list& src, const block_list& target, uint16 skill_lv, int32& element, int32 flag) const {
+const map_session_data *sd = BL_CAST(BL_PC, &src);
+if (sd != nullptr) {
+int16 ammo_idx = sd->equip_index[EQI_AMMO];
+if (ammo_idx >= 0) {
+switch (sd->inventory.u.items_inventory[ammo_idx].nameid) {
+case 715:   element = ELE_EARTH; break; // Yellow Gemstone
+case 716:   element = ELE_FIRE;  break; // Red Gemstone
+case 717:   element = ELE_WATER; break; // Blue Gemstone
+case 30000: element = ELE_WIND;  break; // Green Gemstone
+default:    element = ELE_NEUTRAL; break;
+}
+} else {
+element = ELE_NEUTRAL;
+}
+}
 }

@@ -2404,7 +2404,7 @@ int32 status_base_amotion_pc(map_session_data* sd, struct status_data* status)
 	// Base weapon delay
 	int32 amotion = (sd->status.weapon < MAX_WEAPON_TYPE)
 	 ? (job->aspd_base[sd->status.weapon]) // Single weapon
-	 : (job->aspd_base[sd->weapontype1] + job->aspd_base[sd->weapontype2]) * 7 / 10; // Dual-wield
+	 : (job->aspd_base[sd->weapontype1] + job->aspd_base[sd->weapontype2] * (100 - 2 * pc_checkskill(sd, AS_LEFT)) / 100) * 7 / 10; // Dual-wield + Left Hand Mastery (+2% LH speed/lv)
 
 	// Percentual delay reduction from stats
 	amotion -= amotion * (4 * status->agi + status->dex) / 1000;
@@ -3660,7 +3660,7 @@ bool status_calc_weight(map_session_data *sd, enum e_status_calc_weight_opt flag
 	sc = &sd->sc;
 	b_max_weight = sd->max_weight; // Store max weight for later comparison
 	b_weight = sd->weight; // Store current weight for later comparison
-	sd->max_weight = job_db.get_maxWeight(pc_mapid2jobid(sd->class_, sd->status.sex)) + sd->status.str * 300; // Recalculate max weight
+	sd->max_weight = 50000 + (sd->status.str * 500) + (job_db.get_maxWeight(pc_mapid2jobid(sd->class_, sd->status.sex)) - 20000); // [RO Sandbox] Max Weight = 5000 + (50 * Base STR) + Job Modifier
 
 	if (flag&CALCWT_ITEM) {
 		sd->weight = 0; // Reset current weight
@@ -4538,6 +4538,23 @@ int32 status_calc_pc_sub(map_session_data* sd, uint8 opt)
 	// [RO Sandbox] Improve Swiftness (Thief reskin of MC_INCCARRY): +1.5% attack speed per level
 	if((sd->class_&MAPID_FIRSTMASK)==MAPID_THIEF && (skill=pc_checkskill(sd,MC_INCCARRY))>0)
 		base_status->aspd_rate -= 15*skill;
+	// [RO Sandbox] Toxicology: +2 INT per level
+	if ((skill = pc_checkskill(sd, GC_RESEARCHNEWPOISON)) > 0)
+		base_status->int_ += 2 * skill;
+	// [RO Sandbox] Sonic Blow: +3% CRIT Rate (+30) & +6% CRIT DMG per level
+	if ((skill = pc_checkskill(sd, AS_SONICBLOW)) > 0) {
+		base_status->cri += 30 * skill;
+		sd->bonus.crit_atk_rate += 6 * skill;
+	}
+	// [RO Sandbox] Critical Acceleration: +1 ATK & +1% CRIT DMG per active stack
+	if (int32 ca_stacks = pc_crit_accel_count(*sd, gettick()); ca_stacks > 0) {
+		base_status->batk += ca_stacks;
+		sd->bonus.crit_atk_rate += ca_stacks;
+	}
+	// [RO Sandbox] Phantom Leap: +3% ATK per level
+	if (status_change_entry* sce_pl = sc->getSCE(SC_PHANTOMLEAP); sce_pl != nullptr) {
+		pc_bonus(sd, SP_ATK_RATE, 3 * sce_pl->val1);
+	}
 	if((skill=pc_checkskill(sd,MO_DODGE))>0)
 		base_status->flee += (skill*3) / 2;
 	if (pc_checkskill(sd, SU_POWEROFLIFE) > 0)
@@ -6424,6 +6441,14 @@ void status_calc_bl_main(block_list& bl, std::bitset<SCB_MAX> flag)
 			amotion += sd->bonus.aspd_add;
 #endif
 			amotion = status_calc_fix_aspd(&bl, sc, amotion);
+			if (sc != nullptr) {
+				if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES)) {
+					// [RO Sandbox] Convert any uncapped ASPD above 192 (amotion < 80) into +1% damage per ASPD
+					int32 threshold_amotion = AMOTION_ZERO_ASPD - 192 * AMOTION_INTERVAL; // 80
+					int32 excess_aspd = (amotion < threshold_amotion) ? ((threshold_amotion - amotion) / AMOTION_INTERVAL) : 0;
+					sce->val4 = (sce->val4 % 10000) + excess_aspd * 10000;
+				}
+			}
 			status->amotion = cap_value(amotion, pc_maxaspd(sd)/AMOTION_DIVIDER_PC, MIN_ASPD/AMOTION_DIVIDER_PC);
 
 			status->adelay = AMOTION_DIVIDER_PC * status->amotion;
@@ -7597,8 +7622,8 @@ static int16 status_calc_hit(block_list *bl, status_change *sc, int32 hit)
 		hit += sc->getSCE(SC_BLESSING)->val1 * 2;
 	if (sc->getSCE(SC_TWOHANDQUICKEN))
 		hit += sc->getSCE(SC_TWOHANDQUICKEN)->val1 * 2;
-	if (sc->getSCE(SC_RSTRIKES)) // [RO Sandbox] Rapid Strikes: +190% accuracy
-		hit += hit * 190 / 100;
+	if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES)) // [RO Sandbox] Rapid Strikes: flat HIT bonus
+		hit += sce->val3;
 	if (sc->getSCE(SC_ADRENALINE))
 		hit += sc->getSCE(SC_ADRENALINE)->val1 * 3 + 5;
 	if (sc->getSCE(SC_NIBELUNGEN) && sc->getSCE(SC_NIBELUNGEN)->val2 == RINGNBL_HIT)
@@ -8241,6 +8266,10 @@ static uint16 status_calc_speed(block_list *bl, status_change *sc, int32 speed)
 		if( swift > 0 )
 			speed -= speed * 15 * swift / 1000;
 	}
+	// [RO Sandbox] Phantom Leap: +3% Movement Speed per level
+	if (status_change_entry* sce_pl = sc->getSCE(SC_PHANTOMLEAP); sce_pl != nullptr) {
+		speed -= speed * (3 * sce_pl->val1) / 100;
+	}
 
 	return (uint16)cap_value(speed, MIN_WALK_SPEED, MAX_WALK_SPEED);
 }
@@ -8411,6 +8440,8 @@ static int16 status_calc_fix_aspd(block_list *bl, status_change *sc, int32 aspd)
 		aspd -= sc->getSCE(SC_HEAT_BARREL)->val1 * 10;
 	if (sc->getSCE(SC_SINCERE_FAITH))
 		aspd -= 10 * sc->getSCE(SC_SINCERE_FAITH)->val2;
+	if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES)) // [RO Sandbox] Rapid Strikes: flat ASPD bonus (10 = 1 ASPD)
+		aspd -= 10 * sce->val2;
 
 	return cap_value(aspd, 1, MIN_ASPD); // Will be recap for proper bl anyway
 }
@@ -8430,10 +8461,6 @@ static int16 status_calc_aspd_rate(block_list *bl, status_change *sc, int32 aspd
 
 	if(sc == nullptr || sc->empty())
 		return cap_value(aspd_rate,0,SHRT_MAX);
-
-	// [RO Sandbox] Rapid Strikes: +190% attack speed
-	if(sc->getSCE(SC_RSTRIKES))
-		aspd_rate -= 1900;
 
 	int32 max = 0;
 	if (sc->getSCE(SC_STAR_COMFORT))
@@ -9615,6 +9642,7 @@ static int32 status_get_sc_interval(enum sc_type type)
 		case SC_STONE:
 			return 5000;
 		case SC_BLEEDING:
+			return 1000;
 		case SC_TOXIN:
 			return 10000;
 		case SC_HELLS_PLANT:
@@ -10251,11 +10279,11 @@ bool status_change_start(block_list* src, block_list* bl, sc_type type, int32 ra
 	status_data* status = status_get_status_data(*bl);
 
 	// Check for Boss resistances
-	if(status->mode&MD_STATUSIMMUNE && !(flag&SCSTART_NOAVOID) && scdb->flag[SCF_BOSSRESIST] && sandbox_cc_index(type) < 0) // [RO Sandbox] not for hard control
+	if(status->mode&MD_STATUSIMMUNE && !(flag&SCSTART_NOAVOID) && scdb->flag[SCF_BOSSRESIST] && sandbox_cc_index(type) < 0 && type != SC_POISON && type != SC_DPOISON) // [RO Sandbox] not for hard control, Poison, or Deadly Poison
 		return false;
 
 	// Check for MVP resistance
-	if(status->mode&MD_MVP && !(flag&SCSTART_NOAVOID) && scdb->flag[SCF_MVPRESIST])
+	if(status->mode&MD_MVP && !(flag&SCSTART_NOAVOID) && scdb->flag[SCF_MVPRESIST] && type != SC_POISON && type != SC_DPOISON) // [RO Sandbox] not for Poison or Deadly Poison
 		return false;
 
 	// End the SCs from the list and immediately return
@@ -10328,6 +10356,31 @@ bool status_change_start(block_list* src, block_list* bl, sc_type type, int32 ra
 				val3 = std::max<int32>(1, tick - delay); // Petrify time
 				tick = delay;
 				delay = 0;
+			}
+			break;
+		case SC_POISON:
+		case SC_DPOISON:
+			// [RO Sandbox] 1-second poison immunity after Venom Splasher explosion
+			if (sc != nullptr && sc->getSCE(SC_POISON_IMMUNITY) != nullptr)
+				return false;
+			// [RO Sandbox] Toxicology passive: +10% poison trigger rate/lv & upgrades Poison -> Deadly Poison
+			if (src != nullptr) {
+				if (map_session_data* src_sd = BL_CAST(BL_PC, src); src_sd != nullptr) {
+					uint16 tox_lv = pc_checkskill(src_sd, GC_RESEARCHNEWPOISON);
+					if (tox_lv > 0) {
+						rate += 1000 * tox_lv;
+						if (type == SC_POISON)
+							type = SC_DPOISON;
+					}
+				}
+			}
+			// [RO Sandbox] Store Deadly Poison bonus tick damage = 0.05 * INT * ATK in val3
+			if (type == SC_DPOISON && src != nullptr) {
+				const status_data* sstatus = status_get_status_data(*src);
+				int32 caster_atk = sstatus->batk + status_get_watk(src);
+				int32 dpoison_bonus = (int32)(0.05 * sstatus->int_ * caster_atk);
+				if (dpoison_bonus > 0)
+					val3 = dpoison_bonus;
 			}
 			break;
 		case SC_BLEEDING:
@@ -10980,9 +11033,9 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 			}
 			break;
 		case SC_POISONREACT:
-			val2 = val1 / 2; // Number of Envenom autocasts
-			val3 = 50; // Chance to autocast Envenom on hit / Poison chance of attack after block
-			val4 = 0; // 0: Poison Block Mode; 1: Damage Boost Mode
+			val2 = 7 + val1; // [RO Sandbox] +5 blocks on all levels (7 + 1 per skill level)
+			val3 = 100; // [RO Sandbox] 100% chance to autocast highest Envenom on any physical hit
+			val4 = 0; // No boosted counter
 			break;
 		case SC_MAGICROD:
 			val2 = val1*20; // SP gained
@@ -11008,7 +11061,7 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 			tick = INFINITE_TICK;
 			break;
 		case SC_ENCPOISON:
-			val2= 250+50*val1; // Poisoning Chance (2.5+0.5%) in 1/10000 rate
+			val2 = 2750 + 50 * val1; // [RO Sandbox] +25% poisoning chance on all levels (27.5% + 0.5%/lv in 1/10000 rate)
 			break;
 		case SC_ELEMENTALCHANGE:
 			// val1 : Element Lvl (if called by skill lvl 1, takes random value between 1 and 4)
@@ -11225,12 +11278,11 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 			break;
 
 		case SC_DPOISON:
-			// Lose 10/15% of your life as long as it doesn't brings life below 25%
-			if (status->hp > status->max_hp / 4) {
-				int32 diff = status->max_hp*(bl->type==BL_PC?10:15)/100;
-				if (status->hp - diff < status->max_hp / 4)
-					diff = status->hp - (status->max_hp / 4);
-				status_zap(bl, diff, 0);
+			// [RO Sandbox] Deadly Poison has no 25% HP floor and is lethal
+			if (status->hp > 0) {
+				int64 diff = (int64)status->max_hp * (bl->type == BL_PC ? 10 : 15) / 100;
+				if (diff > 0)
+					status_zap(bl, diff, 0);
 			}
 			[[fallthrough]];
 		case SC_STONE:
@@ -13124,6 +13176,16 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 			case SC_TOXIN:
 				tick_time = tick;
 				tick = tick_time + max(val4, 0);
+				if ((type == SC_POISON || type == SC_DPOISON) && src != nullptr && src != bl && !status_has_mode(status, MD_STATUSIMMUNE)) {
+					if (map_session_data* src_sd = BL_CAST(BL_PC, src); src_sd != nullptr) {
+						uint16 splash_lv = pc_checkskill(src_sd, AS_SPLASHER);
+						if (splash_lv > 0 && (sc == nullptr || sc->getSCE(SC_SPLASHER) == nullptr)) {
+							t_tick splash_time = 2500; // [RO Sandbox] Venom Splasher detonation interval set to 2.5s
+							clif_skill_nodamage(src, *bl, AS_SPLASHER, splash_lv,
+								sc_start4(src, bl, SC_SPLASHER, 100, splash_lv, AS_SPLASHER, src->id, splash_time, 1000));
+						}
+					}
+				}
 				break;
 			case SC_DEATHHURT:
 				if (val3 == 1)
@@ -13744,8 +13806,14 @@ int32 status_change_end( block_list* bl, enum sc_type type, int32 tid ){
 			{
 				block_list *src=map_id2bl(val3);
 
-				if(src && tid != INVALID_TIMER)
+				if(src && tid != INVALID_TIMER) {
 					skill_castend_damage_id(src, bl, val2, val1, gettick(), SD_LEVEL );
+					if (type == SC_SPLASHER && !status_isdead(*bl)) {
+						status_change_end(bl, SC_DPOISON);
+						status_change_end(bl, SC_POISON);
+						sc_start(src, bl, SC_POISON_IMMUNITY, 100, 1, 1000);
+					}
+				}
 			}
 			break;
 		case SC_CLOSECONFINE2:
@@ -14325,22 +14393,47 @@ TIMER_FUNC(status_change_timer){
 	case SC_POISON:
 	case SC_DPOISON:
 		if (sce->val4 >= 0 && !sc->getSCE(SC_SLOWPOISON)) {
-			uint32 damage = 0;
+			uint64 damage = 0;
 			if (sd)
 				damage = (type == SC_DPOISON) ? 2 + status->max_hp / 50 : 2 + status->max_hp * 3 / 200;
 			else
 				damage = (type == SC_DPOISON) ? 2 + status->max_hp / 100 : 2 + status->max_hp / 200;
-			if (status->hp > umax(status->max_hp / 4, damage)) // Stop damaging after 25% HP left.
-				status_zap(bl, damage, 0);
+			if (type == SC_DPOISON && sce->val3 > 0)
+				damage += (uint64)sce->val3;
+			if (type == SC_DPOISON) {
+				if (damage > 0 && status->hp > 0) {
+					freeLock.lock();
+					clif_damage(*bl, *bl, tick, 0, 1, (int64)damage, 1, DMG_NORMAL, 0, false);
+					status_zap(bl, damage, 0);
+				}
+			} else {
+				if (status->hp > 1 && damage > 0) {
+					uint64 zap_dmg = (damage >= status->hp) ? (status->hp - 1) : damage;
+					if (zap_dmg > 0) {
+						freeLock.lock();
+						clif_damage(*bl, *bl, tick, 0, 1, (int64)zap_dmg, 1, DMG_NORMAL, 0, false);
+						status_zap(bl, zap_dmg, 0);
+					}
+				}
+			}
 		}
 		break;
 
 	case SC_BLEEDING:
 		if (sce->val4 >= 0) {
-			int64 damage = rnd() % 600 + 200;
+			int64 damage = 0;
+			if (sce->val2 > 0) {
+				damage = (int64)status->max_hp * sce->val2 / 1000;
+				if (damage < 1) damage = 1;
+				if (damage > 10000) damage = 10000;
+			} else {
+				damage = rnd() % 600 + 200;
+			}
 			if (!sd && damage >= status->hp)
-				damage = status->hp - 1; // No deadly damage for monsters
+				damage = status->hp - 1;
 			freeLock.lock();
+			if (sce->val2 > 0)
+				clif_damage(*bl, *bl, tick, 0, 1, damage, 1, DMG_NORMAL, 0, false);
 			status_zap(bl, damage, 0);
 		}
 		break;

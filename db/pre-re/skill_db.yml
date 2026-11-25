@@ -5186,13 +5186,54 @@ Body:
     DamageFlags:
       NoDamage: true
     Flags:
-      IsQuest: true
+      IsQuest: false
       IgnoreKagehumi: true
     Hit: Single
     HitCount: 1
-    Knockback: 5
+    Knockback:
+      - Level: 1
+        Amount: 3
+      - Level: 2
+        Amount: 4
+      - Level: 3
+        Amount: 4
+      - Level: 4
+        Amount: 5
+      - Level: 5
+        Amount: 5
+      - Level: 6
+        Amount: 6
+      - Level: 7
+        Amount: 6
+      - Level: 8
+        Amount: 7
+      - Level: 9
+        Amount: 7
+      - Level: 10
+        Amount: 10
+    Cooldown:
+      - Level: 1
+        Time: 10000
+      - Level: 2
+        Time: 9000
+      - Level: 3
+        Time: 8000
+      - Level: 4
+        Time: 7000
+      - Level: 5
+        Time: 6000
+      - Level: 6
+        Time: 5000
+      - Level: 7
+        Time: 4000
+      - Level: 8
+        Time: 4000
+      - Level: 9
+        Time: 4000
+      - Level: 10
+        Time: 4000
     Requires:
-      SpCost: 7
+      SpCost: 6
   - Id: 151
     Name: TF_PICKSTONE
     Description: Find Stone
@@ -5201,24 +5242,24 @@ Body:
     DamageFlags:
       NoDamage: true
     Flags:
-      IsQuest: true
+      IsQuest: false
     Hit: Single
     HitCount: 1
     CastTime: 500
     Requires:
-      SpCost: 3
+      SpCost: 1
       State: Recover_Weight_Rate
     Status: Stun
   - Id: 152
     Name: TF_THROWSTONE
     Description: Stone Fling
-    MaxLevel: 1
-    Type: Misc
+    MaxLevel: 10
+    Type: Weapon
     TargetType: Attack
     DamageFlags:
       IgnoreFlee: true
     Flags:
-      IsQuest: true
+      IsQuest: false
     Range: 7
     Hit: Single
     HitCount: 1

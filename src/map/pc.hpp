@@ -717,6 +717,7 @@ public:
 	int8 soulball, soulball_old;
 	int8 servantball, servantball_old;
 	int8 abyssball, abyssball_old;
+	std::vector<t_tick> crit_accel_stacks;
 
 	unsigned char potion_success_counter; //Potion successes in row counter
 	unsigned char mission_count; //Stores the bounty kill count for TK_MISSION
@@ -1815,5 +1816,8 @@ void pc_macro_reporter_process(map_session_data &sd, int32 reporter_account_id =
 #ifdef MAP_GENERATOR
 void pc_reputation_generate();
 #endif
+
+void pc_crit_accel_add_stack(map_session_data &sd, uint16 skill_lv, t_tick tick);
+int32 pc_crit_accel_count(map_session_data &sd, t_tick tick);
 
 #endif /* PC_HPP */

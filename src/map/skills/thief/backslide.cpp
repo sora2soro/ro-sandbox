@@ -16,6 +16,8 @@ void SkillBackSlide::castendNoDamageId(block_list *src, block_list *bl, uint16 s
 	// Backsliding makes you immune to being stopped for 200ms, but only if you don't have the endure effect yet
 	if (unit_data *ud = unit_bl2ud(bl); ud != nullptr && !status_isendure(*bl, tick, true))
 		ud->endure_tick = tick + 200;
+// Cleanse debuffs before sliding backward so roots/snares don't block movement
+	status_change_clear_buffs(bl, SCCB_DEBUFFS);
 
 #ifdef RENEWAL
 	int16 blew_count = skill_blown(src, bl, skill_get_blewcount(getSkillId(), skill_lv), unit_getdir(bl),

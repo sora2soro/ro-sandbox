@@ -173,6 +173,10 @@ Body:
             Level: 1
   - Job: Thief
     Tree:
+      - Name: TF_BACKSLIDING
+        MaxLevel: 10
+      - Name: TF_THROWSTONE
+        MaxLevel: 10
       - Name: MC_INCCARRY
         MaxLevel: 10
       - Name: BS_ADRENALINE
@@ -189,7 +193,12 @@ Body:
         MaxLevel: 1
         Requires:
           - Name: TF_POISON
-            Level: 0
+            Level: 1
+      - Name: TF_PICKSTONE
+        MaxLevel: 1
+        Requires:
+          - Name: TF_THROWSTONE
+            Level: 1
       - Name: AC_VULTURE
         MaxLevel: 10
       - Name: RG_SNATCHER
@@ -350,13 +359,35 @@ Body:
             Level: 0
   - Job: Assassin
     Tree:
-      - Name: ASC_BREAKER
+      - Name: GC_RESEARCHNEWPOISON
+        MaxLevel: 5
+        Requires:
+          - Name: TF_POISON
+            Level: 5
+      - Name: GC_WEAPONCRUSH
         MaxLevel: 10
         Requires:
-          - Name: AS_ENCHANTPOISON
-            Level: 5
-          - Name: AS_SPLASHER
+          - Name: AS_KATAR
             Level: 3
+      - Name: AS_VENOMKNIFE
+        MaxLevel: 5
+        Requires:
+          - Name: TF_POISON
+            Level: 5
+      - Name: AS_SONICACCEL
+        MaxLevel: 5
+        Requires:
+          - Name: AS_KATAR
+            Level: 5
+  - Job: Assassin_Cross
+    Tree:
+      - Name: ASC_EDP
+        MaxLevel: 5
+        Requires:
+          - Name: ASC_CDP
+            Level: 1
+          - Name: GC_RESEARCHNEWPOISON
+            Level: 2
   - Job: Rogue
     Tree:
       - Name: SM_SWORD

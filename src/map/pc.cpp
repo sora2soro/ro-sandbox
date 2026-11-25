@@ -6852,11 +6852,8 @@ bool pc_steal_item(map_session_data *sd,block_list *bl, uint16 skill_lv)
 
 	std::shared_ptr<s_mob_drop> drop = nullptr;
 
-	// Try dropping one item.
+	// Try dropping one item. [RO Sandbox] All items are stealable (ignore steal_protected)
 	for( std::shared_ptr<s_mob_drop>& entry : md->db->dropitem ){
-		if( entry->steal_protected ){
-			continue;
-		}
 
 		if( !item_db.exists( entry->nameid ) ){
 			continue;
@@ -9171,6 +9168,12 @@ void pc_skillup(map_session_data *sd,uint16 skill_id)
 			clif_updatestatus(*sd,SP_SKILLPOINT);
 			if( skill_id == GN_REMODELING_CART ) /* cart weight info was updated by status_calc_pc */
 				clif_updatestatus(*sd,SP_CARTINFO);
+			// [RO Sandbox] Auto-unlock Detoxify with Envenom, and Pick Stone with Throw Stone
+			if (skill_id == TF_POISON && pc_checkskill(sd, TF_DETOXIFY) == 0) {
+				pc_skill(sd, TF_DETOXIFY, 1, ADDSKILL_PERMANENT);
+			} else if (skill_id == TF_THROWSTONE && pc_checkskill(sd, TF_PICKSTONE) == 0) {
+				pc_skill(sd, TF_PICKSTONE, 1, ADDSKILL_PERMANENT);
+			}
 			if (pc_checkskill(sd, SG_DEVIL) && ((sd->class_&MAPID_THIRDMASK) == MAPID_STAR_EMPEROR || pc_is_maxjoblv(sd)))
 				clif_status_change(sd, EFST_DEVIL1, 1, 0, 0, 0, 1); //Permanent blind effect from SG_DEVIL.
 			if (!pc_has_permission(sd, PC_PERM_ALL_SKILL)) // may skill everything at any time anyways, and this would cause a huge slowdown
@@ -9840,6 +9843,7 @@ int32 pc_dead(map_session_data *sd,block_list *src)
 	if(sd->status.pet_id > 0 && sd->pd) {
 		pet_data *pd = sd->pd;
 		if( !mapdata->getMapFlag(MF_NOEXPPENALTY) ) {
+			pd->feed_streak = 0; // [RO Sandbox] Reset feeding streak on IntimacyOwnerDie
 			pet_set_intimate(pd, pd->pet.intimate + pd->get_pet_db()->die);
 			clif_send_petdata( sd, *sd->pd, CHANGESTATEPET_INTIMACY );
 		}
@@ -16170,4 +16174,34 @@ void do_init_pc(void) {
 	ers_chunk_size(pc_sc_display_ers, 150);
 	ers_chunk_size(num_reg_ers, 300);
 	ers_chunk_size(str_reg_ers, 50);
+}
+
+static TIMER_FUNC(pc_crit_accel_expire_timer) {
+	map_session_data* sd = map_id2sd(id);
+	if (sd == nullptr)
+		return 0;
+	pc_crit_accel_count(*sd, tick);
+	status_calc_pc(sd, SCO_NONE);
+	return 0;
+}
+
+int32 pc_crit_accel_count(map_session_data &sd, t_tick tick) {
+	if (sd.crit_accel_stacks.empty())
+		return 0;
+	sd.crit_accel_stacks.erase(
+		std::remove_if(sd.crit_accel_stacks.begin(), sd.crit_accel_stacks.end(),
+			[tick](t_tick exp) { return DIFF_TICK(tick, exp) >= 0; }),
+		sd.crit_accel_stacks.end()
+	);
+	return static_cast<int32>(sd.crit_accel_stacks.size());
+}
+
+void pc_crit_accel_add_stack(map_session_data &sd, uint16 skill_lv, t_tick tick) {
+	static const t_tick durations[5] = { 4000, 5000, 7000, 8000, 10000 };
+	uint16 lv = (skill_lv < 1) ? 1 : (skill_lv > 5 ? 5 : skill_lv);
+	t_tick dur = durations[lv - 1];
+	pc_crit_accel_count(sd, tick);
+	sd.crit_accel_stacks.push_back(tick + dur);
+	add_timer(tick + dur, pc_crit_accel_expire_timer, sd.id, 0);
+	status_calc_pc(&sd, SCO_NONE);
 }

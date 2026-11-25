@@ -22,6 +22,8 @@ void SkillVenomSplasher::calculateSkillRatio(const Damage *wd, const block_list 
 #endif
 	if(sd)
 		base_skillratio += 20 * pc_checkskill(sd,AS_POISONREACT);
+	// [RO Sandbox] Increase Venom Splasher damage by 50% on all levels
+	base_skillratio = base_skillratio * 150 / 100;
 }
 
 void SkillVenomSplasher::castendNoDamageId(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32& flag) const {
