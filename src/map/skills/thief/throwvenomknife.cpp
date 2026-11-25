@@ -40,6 +40,6 @@ void SkillThrowVenomKnife::calculateSkillRatio(const Damage *wd, const block_lis
 void SkillThrowVenomKnife::applyAdditionalEffects(block_list *src, block_list *target, uint16 skill_lv, t_tick tick, int32 attack_type, enum damage_lv dmg_lv) const {
 	// [RO Sandbox] 75% chance to inflict Deadly Poison (roll once on the primary weapon hit)
 	if (attack_type & BF_WEAPON) {
-		sc_start2(src, target, SC_DPOISON, 75, skill_lv, src->id, skill_get_time2(getSkillId(), skill_lv));
+		sc_start2(src, target, SC_DPOISON, 68, skill_lv, src->id, skill_get_time2(getSkillId(), skill_lv));
 	}
 }

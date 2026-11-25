@@ -10374,11 +10374,18 @@ bool status_change_start(block_list* src, block_list* bl, sc_type type, int32 ra
 					}
 				}
 			}
-			// [RO Sandbox] Store Deadly Poison bonus tick damage = 0.05 * INT * ATK in val3
-			if (type == SC_DPOISON && src != nullptr) {
+			// [RO Sandbox] Deadly Poison duration = 6 seconds & bonus tick damage = 0.10 * INT * ATK * (UserLv * 2 / (UserLv + TargetLv))
+			if (type == SC_DPOISON) {
+				tick = 6000;
+			}
+			if (type == SC_DPOISON && src != nullptr && bl != nullptr) {
 				const status_data* sstatus = status_get_status_data(*src);
 				int32 caster_atk = sstatus->batk + status_get_watk(src);
-				int32 dpoison_bonus = (int32)(0.05 * sstatus->int_ * caster_atk);
+				int32 user_lv = status_get_lv(src);
+				int32 target_lv = status_get_lv(bl);
+				int32 denom = std::max<int32>(1, user_lv + target_lv);
+				double lv_scale = (2.0 * user_lv) / static_cast<double>(denom);
+				int32 dpoison_bonus = static_cast<int32>(0.10 * sstatus->int_ * caster_atk * lv_scale);
 				if (dpoison_bonus > 0)
 					val3 = dpoison_bonus;
 			}
@@ -13176,16 +13183,6 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 			case SC_TOXIN:
 				tick_time = tick;
 				tick = tick_time + max(val4, 0);
-				if ((type == SC_POISON || type == SC_DPOISON) && src != nullptr && src != bl && !status_has_mode(status, MD_STATUSIMMUNE)) {
-					if (map_session_data* src_sd = BL_CAST(BL_PC, src); src_sd != nullptr) {
-						uint16 splash_lv = pc_checkskill(src_sd, AS_SPLASHER);
-						if (splash_lv > 0 && (sc == nullptr || sc->getSCE(SC_SPLASHER) == nullptr)) {
-							t_tick splash_time = 2500; // [RO Sandbox] Venom Splasher detonation interval set to 2.5s
-							clif_skill_nodamage(src, *bl, AS_SPLASHER, splash_lv,
-								sc_start4(src, bl, SC_SPLASHER, 100, splash_lv, AS_SPLASHER, src->id, splash_time, 1000));
-						}
-					}
-				}
 				break;
 			case SC_DEATHHURT:
 				if (val3 == 1)

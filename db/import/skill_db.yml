@@ -238,7 +238,7 @@ Body:
     Cooldown: 5000
   - Id: 51
     Name: TF_HIDING
-    Cooldown: 15000
+    Cooldown: 6000
   - Id: 54
     Name: ALL_RESURRECTION
     AfterCastActDelay:
@@ -461,15 +461,21 @@ Body:
       NoDamage: false
   - Id: 141
     Name: AS_SPLASHER
-    TargetType: Passive
-    SplashArea: 3
-    Duration1: 2500
+    Description: Venom Splasher
+    MaxLevel: 10
+    Type: Weapon
+    TargetType: Attack
+    Range: 9
+    SplashArea: 4
+    Cooldown: 3000
+    CastTime: 0
+    AfterCastActDelay: 0
     DamageFlags:
       NoDamage: false
       IgnoreAtkCard: true
       IgnoreFlee: true
     Requires:
-      SpCost: 0
+      SpCost: 30
       ItemCost:
         - Item: Red_Gemstone
           Amount: 0

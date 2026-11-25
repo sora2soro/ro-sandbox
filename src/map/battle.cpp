@@ -5007,6 +5007,14 @@ static void battle_calc_attack_post_defense(struct Damage* wd, block_list *src,b
 		}
 	}
 
+	// [RO Sandbox] Poison React passive: +250% damage for all damaging skills against Poison/Deadly Poison targets
+	if (skill_id != 0 && sd != nullptr && pc_checkskill(sd, AS_POISONREACT) > 0 && target != nullptr) {
+		status_change *tsc = status_get_sc(target);
+		if (tsc != nullptr && (tsc->getSCE(SC_POISON) != nullptr || tsc->getSCE(SC_DPOISON) != nullptr)) {
+			ATK_ADDRATE(wd->damage, wd->damage2, 250);
+		}
+	}
+
 	//Set to min of 1
 	battle_min_damage(*wd, *src, skill_id, 1);
 
