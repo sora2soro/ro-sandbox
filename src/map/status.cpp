@@ -14399,22 +14399,16 @@ TIMER_FUNC(status_change_timer){
 				damage += (uint64)sce->val3;
 			if (type == SC_DPOISON) {
 				if (damage > 0 && status->hp > 0) {
-					char dot_msg[64];
-					snprintf(dot_msg, sizeof(dot_msg), "[Deadly Poison] -%llu", (unsigned long long)damage);
 					freeLock.lock();
-					clif_messagecolor(bl, 0x774F93, dot_msg, true, AREA);
-					clif_damage(*bl, *bl, tick, 0, 1, (int64)damage, 1, DMG_NORMAL, 0, false);
+					clif_damage(*bl, *bl, tick, 0, 1, (int64)damage, 1, DMG_NORMAL, 0, true);
 					status_zap(bl, damage, 0);
 				}
 			} else {
 				if (status->hp > 1 && damage > 0) {
 					uint64 zap_dmg = (damage >= status->hp) ? (status->hp - 1) : damage;
 					if (zap_dmg > 0) {
-						char dot_msg[64];
-						snprintf(dot_msg, sizeof(dot_msg), "[Poison] -%llu", (unsigned long long)zap_dmg);
 						freeLock.lock();
-						clif_messagecolor(bl, 0xB45095, dot_msg, true, AREA);
-						clif_damage(*bl, *bl, tick, 0, 1, (int64)zap_dmg, 1, DMG_NORMAL, 0, false);
+						clif_damage(*bl, *bl, tick, 0, 1, (int64)zap_dmg, 1, DMG_NORMAL, 0, true);
 						status_zap(bl, zap_dmg, 0);
 					}
 				}
@@ -14435,10 +14429,7 @@ TIMER_FUNC(status_change_timer){
 			if (!sd && damage >= status->hp)
 				damage = status->hp - 1;
 			if (damage > 0) {
-				char dot_msg[64];
-				snprintf(dot_msg, sizeof(dot_msg), "[Bleed] -%lld", (long long)damage);
 				freeLock.lock();
-				clif_messagecolor(bl, 0xDF0512, dot_msg, true, AREA);
 				if (sce->val2 > 0)
 					clif_damage(*bl, *bl, tick, 0, 1, damage, 1, DMG_NORMAL, 0, false);
 				status_zap(bl, damage, 0);
