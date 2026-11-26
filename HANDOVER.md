@@ -41,11 +41,20 @@ Design source: `RO_Skill_Trees` sheet, Rogue tab. Rogue/Stalker/Baby Rogue are m
 5. **Divest Strikes (`RG_STRIPHELM` reskin, Lv 10):** Replaces the four Divests (`RG_STRIPSHIELD` / `RG_STRIPARMOR` / `RG_STRIPWEAPON` removed from the Rogue tree). Melee strike for `50% x Lv` ATK; if it lands, divests are guaranteed by level band: Lv 1-3 Helm; 4-6 Helm + Weapon; 7-8 Helm + Shield + Weapon; 9-10 all four. Each divest cuts a stat (monsters: Helm -40% INT, Weapon -25% ATK, Shield -15% DEF, Armor -40% VIT; players and bosses/MVPs half: 20/12/7/20%; players also lose the gear) and the Rogue gains the exact amount cut (`SC_DIVESTSTEAL`, chat message shows it). Both last `60s + 15s x Lv` (75-210 s). A new strike replaces the previous steal. Chemical Protection and unstrippable gear still block; a player with nothing in a slot loses nothing there. SP 12 + 2/lv (12-30). `SkillCustomDivestStrikes` in `skill_factory_custom.cpp`; Divest stat cuts now also apply to players (`status.cpp`, `battle.cpp`; native player strips pass 0 so they still only remove gear); `BossResist` lifted for the four strip statuses (`db/import/status.yml`), bosses take half (`status_change_start`).
    - Tree: Slyness now requires Steal Coin 2. Full Divestment (`ST_FULLSTRIP`) is removed from the Stalker tree; Divest Strikes replaces it. Sheet updated (Hate Raid and Corrosive Shower now list Stealcoin 2).
    - `db/import/skill_tree.yml` and the generated block of `db/import/skill_db.yml` are hand-edited (they already were). Re-running `tools/sandbox/skills2yaml.py` would drop hand edits that aren't in the sheet (Back Stab passive, Twin Needle, Sonic Blow, Divest Strikes details); fold them into the generator before using it again.
+6. **Domain Set (`RG_FLAGGRAFFITI` reskin, Lv 10):** Merges Piece and Intimidate (`RG_INTIMIDATE` removed from the tree). Ground skill, range 9, SP 22-40. Paints a Graffiti (text: "<name>'s Domain"; `RangedSingleUnit` so only the center is drawn) covering 7x7 for `60s + 30s x Lv` (90-360 s); one per Rogue, recasting moves it. Standing inside gives `SC_DOMAINSET` (icon: ground-magic):
+   - Rogue + party members: +10%/lv HP and SP regen (doubled while sitting; `status_calc_regen_rate`, refreshed on sit/stand in `skill_sit`), +2 DEX and LUK per level.
+   - While the Rogue and at least one other party member are inside, non-boss monsters lose aggro on the party members inside (`skill_domainset_shields`, hooked into the mob AI next to Slyness; MVPs/bosses ignore it).
+   - Enemy players inside: -2%/lv ATK and DEF.
+   - Prereqs: Back Stab 4 + Sightless Mind 5 (Intimidate's). Mimicry now requires Domain Set 5.
+   - **Free unlocks:** learning Domain Set grants Remover and Scribble (`ADDSKILL_PERMANENT_GRANTED` in `pc_skillup`: no points, not refunded on reset); their prereq is Domain Set 1. Remover still erases Graffiti, including Domains. A Domain no longer stops Scribble from being cast.
+   - **Skill Lock** (not built) should unlock free at Mimicry 10 the same way, once it has a donor skill.
+   - Note: the existing Thief auto-unlocks (Detoxify, Pick Stone) use `ADDSKILL_PERMANENT`, so a skill reset refunds points for them that were never paid.
 
 ### Rogue client lua (manual, not in repo)
 Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 - `skillinfolist.lub`: `SKID.AC_DOUBLE` SkillName -> `"Binding Shot"` (Hunters/Archers will also see this name); `SKID.RG_PLAGIARISM` SkillName -> `"Mimicry"`; `SKID.RG_STRIPHELM` SkillName -> `"Divest Strikes"`, MaxLv -> 10, `_NeedSkillList` -> Steal Coin 2; `SKID.RG_GANGSTER` `_NeedSkillList` -> `{ SKID.RG_STEALCOIN, 2 }`.
-- `skilltreeview.lub` (Rogue `JT_` block): remove `RG_STRIPSHIELD`, `RG_STRIPARMOR`, `RG_STRIPWEAPON`.
+- `skilltreeview.lub` (Rogue `JT_` block): remove `RG_STRIPSHIELD`, `RG_STRIPARMOR`, `RG_STRIPWEAPON`, `RG_INTIMIDATE`. Stalker block: remove `ST_FULLSTRIP`.
+- `skillinfolist.lub`: `SKID.RG_FLAGGRAFFITI` SkillName -> `"Domain Set"`, MaxLv -> 10, `_NeedSkillList` -> `{ SKID.RG_BACKSTAP, 4 }, { SKID.RG_RAID, 5 }`; `SKID.RG_CLEANER` and `SKID.RG_GRAFFITI` `_NeedSkillList` -> `{ SKID.RG_FLAGGRAFFITI, 1 }`; `SKID.RG_PLAGIARISM` `_NeedSkillList` -> `{ SKID.RG_FLAGGRAFFITI, 5 }`.
 - `skilldescript.lub` blocks:
 ```lua
 [SKID.RG_BACKSTAP] = {
@@ -107,6 +116,22 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 	"[Lv 9]: 450% ATK, Helm, Armor, Shield, Weapon, 195s",
 	"[Lv 10]: 500% ATK, Helm, Armor, Shield, Weapon, 210s",
 },
+[SKID.RG_FLAGGRAFFITI] = {
+	"Domain Set",
+	"Max Level: 10",
+	"Skill Form: ^3F0099Active^000000",
+	"Description: ^777777Paints a Graffiti that claims a 7x7 Domain. You and party members inside recover HP and SP faster (doubled while sitting) and gain DEX and LUK. With a party member inside, monsters lose interest in you (not MVPs). Enemy players inside lose ATK and DEF. Unlocks Remover and Scribble.^000000",
+	"[Lv 1]: +10% recovery, +2 DEX/LUK, enemies -2% ATK/DEF, 90s",
+	"[Lv 2]: +20% recovery, +4 DEX/LUK, enemies -4% ATK/DEF, 120s",
+	"[Lv 3]: +30% recovery, +6 DEX/LUK, enemies -6% ATK/DEF, 150s",
+	"[Lv 4]: +40% recovery, +8 DEX/LUK, enemies -8% ATK/DEF, 180s",
+	"[Lv 5]: +50% recovery, +10 DEX/LUK, enemies -10% ATK/DEF, 210s",
+	"[Lv 6]: +60% recovery, +12 DEX/LUK, enemies -12% ATK/DEF, 240s",
+	"[Lv 7]: +70% recovery, +14 DEX/LUK, enemies -14% ATK/DEF, 270s",
+	"[Lv 8]: +80% recovery, +16 DEX/LUK, enemies -16% ATK/DEF, 300s",
+	"[Lv 9]: +90% recovery, +18 DEX/LUK, enemies -18% ATK/DEF, 330s",
+	"[Lv 10]: +100% recovery, +20 DEX/LUK, enemies -20% ATK/DEF, 360s",
+},
 [SKID.RG_PLAGIARISM] = {
 	"Mimicry",
 	"Max Level: 10",
@@ -123,6 +148,7 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 - Haggle: shop prices look normal; after buying, chat shows "Haggle: X% refunded"; after selling, "Haggle: sold for X% more".
 - Mimicry: get hit by a Lv 1 skill -> copy appears at your Mimicry level. A spirit-sphere skill (e.g. Finger Offensive) does not copy.
 - Divest Strikes: tree shows one Divest skill up to Lv 10 (others gone); Slyness learnable with Steal Coin 2. Lv 3 on a mob -> only Helm icon + "stole +X INT". Lv 10 -> four divest icons, chat shows all four stats; check your INT/ATK/DEF/VIT in the stat window went up, and back down after the duration. On an MVP the cut is half. On a player: gear comes off and they lose half the % stats.
+- Domain Set: learning Lv 1 also gives Remover and Scribble (no points spent). Cast it: one graffiti appears; stand in the 7x7 -> ground-magic icon, DEX/LUK up, faster regen (more when sitting). Alone, mobs still attack; with a party member also inside, normal mobs drop aggro, MVPs don't. Recast -> the old Domain disappears. Remover erases it. Scribble still works with a Domain on the map. Enemy player inside (PvP map) -> ATK/DEF down.
 - Startup: no `[Error]` about Abra / skill_db.
 
 ## Quality-of-Life Additions
