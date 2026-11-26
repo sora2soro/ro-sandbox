@@ -1212,6 +1212,8 @@ int32 skill_area_temp[8];
 /*==========================================
  * Add effect to skill when hit successfully target
  *------------------------------------------*/
+int32 skill_onskillusage(map_session_data *sd, block_list *bl, uint16 skill_id, t_tick tick); // [RO Sandbox] used by the Back Stab passive below
+
 int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id, uint16 skill_lv, int32 attack_type, enum damage_lv dmg_lv, t_tick tick ){
 	nullpo_ret(src);
 	nullpo_ret(bl);
@@ -1336,6 +1338,21 @@ int32 skill_additional_effect( block_list* src, block_list *bl, uint16 skill_id,
 #endif
 					clif_emotion( *bl, ET_HUK );
 			}
+		}
+
+		// [RO Sandbox] Back Stab passive: a physical hit from behind counts as a Back Stab for
+		// item triggers (bAddEffOnSkill / bAutoSpellOnSkill on RG_BACKSTAP, e.g. Krieg, Dagger of Hunter)
+		if ((attack_type & BF_WEAPON) && skill_id != RG_BACKSTAP && pc_checkskill(sd, RG_BACKSTAP) > 0 && battle_is_behind_target(src, bl)) {
+			for (const auto &it : sd->addeff_onskill) {
+				if (it.skill_id != RG_BACKSTAP || !it.rate)
+					continue;
+
+				if (it.target&ATF_TARGET)
+					status_change_start(src, bl, it.sc, it.rate, 7, 0, 0, 0, it.duration, SCSTART_NONE, 100);
+				if (it.target&ATF_SELF)
+					status_change_start(src, src, it.sc, it.rate, 7, 0, 0, 0, it.duration, SCSTART_NONE, 100);
+			}
+			skill_onskillusage(sd, bl, RG_BACKSTAP, tick);
 		}
 	}
 

@@ -5038,11 +5038,12 @@ static void battle_calc_attack_post_defense(struct Damage* wd, block_list *src,b
 		}
 	}
 
-	// [RO Sandbox] Back Stab passive: attacks and skills from behind the target deal +3% damage per level
+	// [RO Sandbox] Back Stab passive: attacks and skills from behind the target deal +3% damage per level,
+	// plus any item bSkillAtk bonus for RG_BACKSTAP (Dagger of Hunter, Krieg, Rogue card combo)
 	if (sd != nullptr && target != nullptr) {
 		uint16 bs_lv = pc_checkskill(sd, RG_BACKSTAP);
 		if (bs_lv > 0 && battle_is_behind_target(src, target))
-			ATK_ADDRATE(wd->damage, wd->damage2, 3 * bs_lv);
+			ATK_ADDRATE(wd->damage, wd->damage2, 3 * bs_lv + pc_skillatk_bonus(sd, RG_BACKSTAP));
 	}
 
 	//Set to min of 1
