@@ -38,10 +38,14 @@ Design source: `RO_Skill_Trees` sheet, Rogue tab. Rogue/Stalker/Baby Rogue are m
 2. **Binding Shot (`AC_DOUBLE` reskin, Rogue only):** `SkillCustomBindingShot` in `src/map/skills/custom/skill_factory_custom.cpp`; other jobs keep Double Strafe. Bow required. `(100% + 9% x Lv)` ATK per hit (190% at Lv 10). No other enemy within 3x3 of the target: 2 hits on the target. Another enemy within 3x3: 1 hit on each and a guaranteed Stun of `(0.5 + 0.1 x Lv)` s on each arrow that lands (bosses immune). Bind triggers at most once per 8 s per Rogue (in-memory, resets on server restart).
 3. **Haggle (`RG_COMPULSION`):** No longer discounts the shown NPC price. After every NPC zeny purchase the Rogue rolls `min(LUK/10, 6 x Lv)%` .. `(6 x Lv)%` (total LUK) and gets that share **refunded**; after every NPC sale the same roll is paid as a **sell bonus**. Result shown in the chat box (`pc_haggle_payout` in `src/map/pc.cpp`, called from `npc_buylist` / `npc_selllist`).
 4. **Mimicry (`RG_PLAGIARISM`):** The copy is learned at **Mimicry's level** (capped at the skill's max level), not the level it was hit with. Skills that cost spirit spheres or coins (any `SpiritSphereCost`) cannot be copied (`skill_isCopyable` / `skill_do_copy` in `src/map/skill.cpp`). Prerequisite stays Intimidate 5 (native). Elite skills aren't tagged in the engine yet, so they are not blocked yet.
+5. **Divest Strikes (`RG_STRIPHELM` reskin, Lv 10):** Replaces the four Divests (`RG_STRIPSHIELD` / `RG_STRIPARMOR` / `RG_STRIPWEAPON` removed from the Rogue tree). Melee strike for `50% x Lv` ATK; if it lands, divests are guaranteed by level band: Lv 1-3 Helm; 4-6 Helm + Weapon; 7-8 Helm + Shield + Weapon; 9-10 all four. Each divest cuts a stat (monsters: Helm -40% INT, Weapon -25% ATK, Shield -15% DEF, Armor -40% VIT; players and bosses/MVPs half: 20/12/7/20%; players also lose the gear) and the Rogue gains the exact amount cut (`SC_DIVESTSTEAL`, chat message shows it). Both last `60s + 15s x Lv` (75-210 s). A new strike replaces the previous steal. Chemical Protection and unstrippable gear still block; a player with nothing in a slot loses nothing there. SP 12 + 2/lv (12-30). `SkillCustomDivestStrikes` in `skill_factory_custom.cpp`; Divest stat cuts now also apply to players (`status.cpp`, `battle.cpp`; native player strips pass 0 so they still only remove gear); `BossResist` lifted for the four strip statuses (`db/import/status.yml`), bosses take half (`status_change_start`).
+   - Tree: Slyness now requires Steal Coin 2. Stalker's Full Divestment requires Divest Strikes 10. Sheet updated (Hate Raid and Corrosive Shower now list Stealcoin 2).
+   - `db/import/skill_tree.yml` and the generated block of `db/import/skill_db.yml` are hand-edited (they already were). Re-running `tools/sandbox/skills2yaml.py` would drop hand edits that aren't in the sheet (Back Stab passive, Twin Needle, Sonic Blow, Divest Strikes details); fold them into the generator before using it again.
 
 ### Rogue client lua (manual, not in repo)
 Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
-- `skillinfolist.lub`: `SKID.AC_DOUBLE` SkillName -> `"Binding Shot"` (Hunters/Archers will also see this name); `SKID.RG_PLAGIARISM` SkillName -> `"Mimicry"`.
+- `skillinfolist.lub`: `SKID.AC_DOUBLE` SkillName -> `"Binding Shot"` (Hunters/Archers will also see this name); `SKID.RG_PLAGIARISM` SkillName -> `"Mimicry"`; `SKID.RG_STRIPHELM` SkillName -> `"Divest Strikes"`, MaxLv -> 10, `_NeedSkillList` -> Steal Coin 2; `SKID.RG_GANGSTER` `_NeedSkillList` -> `{ SKID.RG_STEALCOIN, 2 }`.
+- `skilltreeview.lub` (Rogue `JT_` block): remove `RG_STRIPSHIELD`, `RG_STRIPARMOR`, `RG_STRIPWEAPON`.
 - `skilldescript.lub` blocks:
 ```lua
 [SKID.RG_BACKSTAP] = {
@@ -87,6 +91,22 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 	"[Lv 4]: up to 24%",
 	"[Lv 5]: up to 30%",
 },
+[SKID.RG_STRIPHELM] = {
+	"Divest Strikes",
+	"Max Level: 10",
+	"Skill Form: ^3F0099Active^000000",
+	"Description: ^777777A powerful strike that divests the target's equipment on hit. Stats the divest cuts (Helm: INT, Weapon: ATK, Shield: DEF, Armor: VIT) are gained by you. Players and MVPs are affected by half.^000000",
+	"[Lv 1]: 50% ATK, Helm, 75s",
+	"[Lv 2]: 100% ATK, Helm, 90s",
+	"[Lv 3]: 150% ATK, Helm, 105s",
+	"[Lv 4]: 200% ATK, Helm, Weapon, 120s",
+	"[Lv 5]: 250% ATK, Helm, Weapon, 135s",
+	"[Lv 6]: 300% ATK, Helm, Weapon, 150s",
+	"[Lv 7]: 350% ATK, Helm, Shield, Weapon, 165s",
+	"[Lv 8]: 400% ATK, Helm, Shield, Weapon, 180s",
+	"[Lv 9]: 450% ATK, Helm, Armor, Shield, Weapon, 195s",
+	"[Lv 10]: 500% ATK, Helm, Armor, Shield, Weapon, 210s",
+},
 [SKID.RG_PLAGIARISM] = {
 	"Mimicry",
 	"Max Level: 10",
@@ -102,6 +122,7 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 - Binding Shot: lone mob -> 2 hits. Two mobs adjacent -> 1 hit each + stun icon; cast again within 8 s -> 2 hits on the target only. Boss -> no stun.
 - Haggle: shop prices look normal; after buying, chat shows "Haggle: X% refunded"; after selling, "Haggle: sold for X% more".
 - Mimicry: get hit by a Lv 1 skill -> copy appears at your Mimicry level. A spirit-sphere skill (e.g. Finger Offensive) does not copy.
+- Divest Strikes: tree shows one Divest skill up to Lv 10 (others gone); Slyness learnable with Steal Coin 2. Lv 3 on a mob -> only Helm icon + "stole +X INT". Lv 10 -> four divest icons, chat shows all four stats; check your INT/ATK/DEF/VIT in the stat window went up, and back down after the duration. On an MVP the cut is half. On a player: gear comes off and they lose half the % stats.
 - Startup: no `[Error]` about Abra / skill_db.
 
 ## Quality-of-Life Additions
