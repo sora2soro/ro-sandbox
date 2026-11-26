@@ -2893,6 +2893,7 @@ e_purchase_result npc_buylist( map_session_data* sd, std::vector<s_npc_buy_list>
 		return e_purchase_result::PURCHASE_FAIL_COUNT;	// Not enough space to store items
 
 	pc_payzeny(sd, (int32)z, LOG_TYPE_NPC);
+	pc_haggle_payout(sd, z, false); // [RO Sandbox] Haggle refund
 
 	for( int32 i = 0; i < item_list.size(); ++i ) {
 		t_itemid nameid = item_list[i].nameid;
@@ -3117,6 +3118,7 @@ uint8 npc_selllist(map_session_data* sd, int32 list_length, const PACKET_CZ_PC_S
 		z = MAX_ZENY;
 
 	pc_getzeny(sd, (int32)z, LOG_TYPE_NPC);
+	pc_haggle_payout(sd, z, true); // [RO Sandbox] Haggle sell bonus
 
 	// custom merchant shop exp bonus
 	if( battle_config.shop_exp > 0 && z > 0 && ( skill = pc_checkskill(sd,MC_OVERCHARGE) ) > 0)

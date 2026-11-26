@@ -5692,8 +5692,7 @@ int32 pc_modifybuyvalue(const map_session_data* sd, int32 orig_value )
 	int32 skill,val = orig_value,rate1 = 0,rate2 = 0;
 	if((skill=pc_checkskill(sd,MC_DISCOUNT))>0)	// merchant discount
 		rate1 = 5+skill*2-((skill==10)? 1:0);
-	if((skill=pc_checkskill(sd,RG_COMPULSION))>0)	 // rogue discount
-		rate2 = 5+skill*4;
+	// [RO Sandbox] Haggle (RG_COMPULSION) no longer discounts the shown price; see pc_haggle_payout
 	if(rate1 < rate2) rate1 = rate2;
 	if(rate1)
 		val = (int32)((double)orig_value*(double)(100-rate1)/100.);
@@ -5701,6 +5700,38 @@ int32 pc_modifybuyvalue(const map_session_data* sd, int32 orig_value )
 		val = battle_config.min_shop_buy;
 
 	return val;
+}
+
+/**
+ * [RO Sandbox] Haggle: a hidden gamble on LUK, paid out after an NPC deal.
+ * Rolls a rate between (LUK / 10)% and (6% x Haggle Lv) (min never above max) and pays
+ * that share of the deal back as Zeny: a refund after buying, a bonus after selling.
+ * @param sd: player
+ * @param deal_zeny: total Zeny paid or received in the deal
+ * @param selling: true after an NPC sale, false after an NPC purchase
+ */
+void pc_haggle_payout(map_session_data* sd, double deal_zeny, bool selling)
+{
+	nullpo_retv(sd);
+
+	int32 lv = pc_checkskill(sd, RG_COMPULSION);
+
+	if (lv <= 0 || deal_zeny < 1)
+		return;
+
+	int32 max_rate = 6 * lv;
+	int32 min_rate = std::min<int32>(sd->battle_status.luk / 10, max_rate);
+	int32 rate = rnd_value<int32>(min_rate, max_rate);
+	int32 zeny = (int32)(deal_zeny * rate / 100.);
+
+	if (zeny <= 0)
+		return;
+
+	pc_getzeny(sd, zeny, LOG_TYPE_NPC);
+
+	char msg[CHAT_SIZE_MAX];
+	safesnprintf(msg, sizeof(msg), selling ? "Haggle: sold for %d%% more (+%d Zeny)." : "Haggle: %d%% refunded (+%d Zeny).", rate, zeny);
+	clif_displaymessage(sd->fd, msg);
 }
 
 /*==========================================
