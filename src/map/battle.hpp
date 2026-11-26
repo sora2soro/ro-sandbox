@@ -144,6 +144,7 @@ int32 battle_check_undead(int32 race,int32 element);
 int32 battle_check_target( const block_list* src, const block_list* target,int32 flag );
 bool battle_check_range( const block_list* src,const block_list* bl,int32 range );
 bool battle_check_coma( const map_session_data& sd, const block_list& target, e_battle_flag attack_type );
+bool battle_is_behind_target(const block_list* src, const block_list* target); // [RO Sandbox] Back Stab passive
 
 void battle_consume_ammo(map_session_data* sd, int32 skill, int32 lv);
 

@@ -391,6 +391,8 @@ Body:
         Time: 4000
   - Id: 212
     Name: RG_BACKSTAP
+    # [RO Sandbox] Back Stab is a passive: +3% damage per level from behind, never misses (battle.cpp)
+    TargetType: Passive
     AfterCastActDelay: 0
   - Id: 271
     Name: MO_EXTREMITYFIST

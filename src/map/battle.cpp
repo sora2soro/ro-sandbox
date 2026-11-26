@@ -3302,6 +3302,27 @@ static std::bitset<NK_MAX> battle_skill_get_damage_properties(uint16 skill_id, i
  *	Initial refactoring by Baalberith
  *	Refined and optimized by helvetica
  */
+/**
+ * [RO Sandbox] Back Stab passive: true when src stands behind target
+ * (target faces away from src, same rule as the original Back Stab cast check).
+ */
+bool battle_is_behind_target(const block_list* src, const block_list* target)
+{
+	if (src == nullptr || target == nullptr || target->type == BL_SKILL)
+		return false;
+	if (check_distance_bl(src, target, 0)) // same cell has no "behind"
+		return false;
+	return !map_check_dir(map_calc_dir(src, target->x, target->y), unit_getdir(target));
+}
+
+/// [RO Sandbox] Back Stab passive: Rogues with Back Stab never miss from behind
+static bool battle_backstab_never_miss(const block_list* src, const block_list* target)
+{
+	const map_session_data* sd = BL_CAST(BL_PC, src);
+
+	return sd != nullptr && pc_checkskill(sd, RG_BACKSTAP) > 0 && battle_is_behind_target(src, target);
+}
+
 static bool is_attack_hitting(struct Damage* wd, block_list *src, block_list *target, int32 skill_id, int32 skill_lv, bool first_call)
 {
 	status_data* sstatus = status_get_status_data(*src);
@@ -3327,6 +3348,8 @@ static bool is_attack_hitting(struct Damage* wd, block_list *src, block_list *ta
 	else if (tsc && tsc->opt1 && tsc->opt1 != OPT1_STONEWAIT && tsc->opt1 != OPT1_BURNING)
 		return true;
 	else if (nk[NK_IGNOREFLEE])
+		return true;
+	else if (battle_backstab_never_miss(src, target)) // [RO Sandbox] Back Stab passive
 		return true;
 
 	if( tsc && tsc->getSCE(SC_NEUTRALBARRIER) && (wd->flag&(BF_LONG|BF_MAGIC)) == BF_LONG )
@@ -5015,6 +5038,13 @@ static void battle_calc_attack_post_defense(struct Damage* wd, block_list *src,b
 		}
 	}
 
+	// [RO Sandbox] Back Stab passive: attacks and skills from behind the target deal +3% damage per level
+	if (sd != nullptr && target != nullptr) {
+		uint16 bs_lv = pc_checkskill(sd, RG_BACKSTAP);
+		if (bs_lv > 0 && battle_is_behind_target(src, target))
+			ATK_ADDRATE(wd->damage, wd->damage2, 3 * bs_lv);
+	}
+
 	//Set to min of 1
 	battle_min_damage(*wd, *src, skill_id, 1);
 
@@ -5515,7 +5545,8 @@ static struct Damage battle_calc_weapon_attack(block_list *src, block_list *targ
 	tsd = BL_CAST(BL_PC, target);
 
 	//Check for Lucky Dodge
-	if ((!skill_id || skill_id == PA_SACRIFICE) && tstatus->flee2 && rnd()%1000 < tstatus->flee2) {
+	if ((!skill_id || skill_id == PA_SACRIFICE) && tstatus->flee2 && rnd()%1000 < tstatus->flee2
+		&& !battle_backstab_never_miss(src, target)) { // [RO Sandbox] Back Stab passive ignores Lucky Dodge
 		wd.type = DMG_LUCY_DODGE;
 		wd.dmg_lv = ATK_LUCKY;
 		if(wd.div_ < 0)
