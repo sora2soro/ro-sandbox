@@ -49,10 +49,12 @@ Design source: `RO_Skill_Trees` sheet, Rogue tab. Rogue/Stalker/Baby Rogue are m
    - **Free unlocks:** learning Domain Set grants Remover and Scribble (`ADDSKILL_PERMANENT_GRANTED` in `pc_skillup`: no points, not refunded on reset); their prereq is Domain Set 1. Remover still erases Graffiti, including Domains. A Domain no longer stops Scribble from being cast.
    - **Skill Lock** (not built) should unlock free at Mimicry 10 the same way, once it has a donor skill.
    - Note: the existing Thief auto-unlocks (Detoxify, Pick Stone) use `ADDSKILL_PERMANENT`, so a skill reset refunds points for them that were never paid.
+7. **Martial Prowess (`SM_SWORD`, Rogue line only):** Sword Mastery stays as-is for every other job. For Rogue/Stalker it's a Lv 1 skill (Rogue tree max 1): while wielding a one-handed weapon (dagger, 1H sword, 1H axe, mace, rod, book, knuckle) it gives +1 ASPD and lets Double Attack (`TF_DOUBLE`, the Thief skill, 5%/lv) work with that weapon, not just daggers. Rogues get no Sword Mastery ATK bonus. `pc_martial_prowess` in `pc.cpp`, used in `status.cpp` (ASPD) and `battle.cpp` (Double Attack, mastery ATK). Levels learned as a Novice above 1 do nothing for a Rogue.
 
 ### Rogue client lua (manual, not in repo)
 Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 - `skillinfolist.lub`: `SKID.AC_DOUBLE` SkillName -> `"Binding Shot"` (Hunters/Archers will also see this name); `SKID.RG_PLAGIARISM` SkillName -> `"Mimicry"`; `SKID.RG_STRIPHELM` SkillName -> `"Divest Strikes"`, MaxLv -> 10, `_NeedSkillList` -> Steal Coin 2; `SKID.RG_GANGSTER` `_NeedSkillList` -> `{ SKID.RG_STEALCOIN, 2 }`.
+- `skillinfolist.lub`: `SKID.SM_SWORD` SkillName -> `"Martial Prowess"` (every job sees this name; the description below covers both).
 - `skilltreeview.lub` (Rogue `JT_` block): remove `RG_STRIPSHIELD`, `RG_STRIPARMOR`, `RG_STRIPWEAPON`, `RG_INTIMIDATE`. Stalker block: remove `ST_FULLSTRIP`.
 - `skillinfolist.lub`: `SKID.RG_FLAGGRAFFITI` SkillName -> `"Domain Set"`, MaxLv -> 10, `_NeedSkillList` -> `{ SKID.RG_BACKSTAP, 4 }, { SKID.RG_RAID, 5 }`; `SKID.RG_CLEANER` and `SKID.RG_GRAFFITI` `_NeedSkillList` -> `{ SKID.RG_FLAGGRAFFITI, 1 }`; `SKID.RG_PLAGIARISM` `_NeedSkillList` -> `{ SKID.RG_FLAGGRAFFITI, 5 }`.
 - `skilldescript.lub` blocks:
@@ -132,6 +134,14 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 	"[Lv 9]: +90% recovery, +18 DEX/LUK, enemies -18% ATK/DEF, 330s",
 	"[Lv 10]: +100% recovery, +20 DEX/LUK, enemies -20% ATK/DEF, 360s",
 },
+[SKID.SM_SWORD] = {
+	"Martial Prowess",
+	"Max Level: 10 (Rogue: 1)",
+	"Skill Form: ^6666CCPassive^000000",
+	"Description: ^777777Rogue/Stalker: with a one-handed weapon, +1 ASPD and Double Attack works with it. Other jobs: +4 ATK per level with daggers and one-handed swords.^000000",
+	"[Rogue Lv 1]: +1 ASPD, Double Attack with one-handed weapons",
+	"[Other jobs Lv N]: +4 x N ATK",
+},
 [SKID.RG_PLAGIARISM] = {
 	"Mimicry",
 	"Max Level: 10",
@@ -149,6 +159,7 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 - Mimicry: get hit by a Lv 1 skill -> copy appears at your Mimicry level. A spirit-sphere skill (e.g. Finger Offensive) does not copy.
 - Divest Strikes: tree shows one Divest skill up to Lv 10 (others gone); Slyness learnable with Steal Coin 2. Lv 3 on a mob -> only Helm icon + "stole +X INT". Lv 10 -> four divest icons, chat shows all four stats; check your INT/ATK/DEF/VIT in the stat window went up, and back down after the duration. On an MVP the cut is half. On a player: gear comes off and they lose half the % stats.
 - Domain Set: learning Lv 1 also gives Remover and Scribble (no points spent). Cast it: one graffiti appears; stand in the 7x7 -> ground-magic icon, DEX/LUK up, faster regen (more when sitting). Alone, mobs still attack; with a party member also inside, normal mobs drop aggro, MVPs don't. Recast -> the old Domain disappears. Remover erases it. Scribble still works with a Domain on the map. Enemy player inside (PvP map) -> ATK/DEF down.
+- Martial Prowess: as a Rogue with Sword Mastery 1 and a 1H sword equipped, ASPD in the stat window is 1 higher than with a bow; with Double Attack learned, 1H swords now double-hit. Sword ATK bonus gone for Rogues. A Swordsman's Sword Mastery still adds ATK.
 - Startup: no `[Error]` about Abra / skill_db.
 
 ## Quality-of-Life Additions
