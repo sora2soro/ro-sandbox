@@ -4,13 +4,18 @@
 #include "skill_factory_custom.hpp"
 
 #include <algorithm>
+#include <unordered_map>
 
 #include "map/clif.hpp"
 #include "map/map.hpp"
 #include "map/pc.hpp"
 #include "map/status.hpp"
 
+#include "../archer/doublestrafe.hpp"
 #include "../merchant/adrenalinerush.hpp"
+#include "map/battle.hpp"
+#include "map/mob.hpp"
+#include "map/skill.hpp"
 #include "map/unit.hpp"
 
 // [RO Sandbox] Rapid Strikes (BS_ADRENALINE reskin for Thief/Assassin)
@@ -115,8 +120,95 @@ public:
 	void calculateSkillRatio(const Damage* wd, const block_list* src, const block_list* target, uint16 skill_lv, int32& base_skillratio, int32 mflag) const override {}
 };
 
+// [RO Sandbox] Binding Shot (AC_DOUBLE reskin for Rogue/Stalker; other jobs keep Double Strafe)
+// Bow required (native). Each hit deals (100% + 9% x Lv) ATK (190% per hit at Lv 10).
+// - No other enemy within 3x3 of the target: shoots the target twice.
+// - Another enemy within 3x3 of the target: binds the two together, hitting each once and
+//   stunning both for (0.5 + 0.1 x Lv) s (1.5 s at Lv 10). Bosses are not stunned.
+// - The bind can trigger at most once every 8 s per Rogue; otherwise it shoots twice.
+namespace {
+	constexpr t_tick BINDING_SHOT_BIND_COOLDOWN = 8000;
+	bool s_binding_shot_single_hit = false; // true while a bind hit resolves: one hit instead of two
+	std::unordered_map<uint32, t_tick> s_binding_shot_ready; // char_id -> tick when the bind is ready again
+
+	bool binding_shot_is_rogue(const block_list* src) {
+		const map_session_data* sd = BL_CAST(BL_PC, src);
+
+		return sd != nullptr && (sd->class_ & MAPID_UPPERMASK) == MAPID_ROGUE;
+	}
+
+	int32 binding_shot_find_partner(block_list* bl, va_list ap) {
+		block_list* src = va_arg(ap, block_list*);
+		block_list* target = va_arg(ap, block_list*);
+		block_list** partner = va_arg(ap, block_list**);
+
+		if (*partner != nullptr || bl == target || status_isdead(*bl))
+			return 0;
+		if (battle_check_target(src, bl, BCT_ENEMY) <= 0)
+			return 0;
+		*partner = bl;
+		return 1;
+	}
+
+	void binding_shot_stun(block_list* src, block_list* bl, uint16 skill_lv) {
+		if (status_isdead(*bl) || status_get_class_(bl) == CLASS_BOSS)
+			return;
+		status_change_start(src, bl, SC_STUN, 10000, skill_lv, 0, 0, 0, 500 + 100 * skill_lv, SCSTART_NOAVOID | SCSTART_NOTICKDEF);
+	}
+}
+
+class SkillCustomBindingShot : public SkillDoubleStrafe {
+public:
+	void calculateSkillRatio(const Damage* wd, const block_list* src, const block_list* target, uint16 skill_lv, int32& base_skillratio, int32 mflag) const override {
+		if (binding_shot_is_rogue(src)) {
+			base_skillratio += 9 * skill_lv;
+			return;
+		}
+		SkillDoubleStrafe::calculateSkillRatio(wd, src, target, skill_lv, base_skillratio, mflag);
+	}
+
+	void modifyDamageData(Damage& dmg, const block_list& src, const block_list& target, uint16 skill_lv) const override {
+		if (s_binding_shot_single_hit)
+			dmg.div_ = 1;
+	}
+
+	void castendDamageId(block_list* src, block_list* target, uint16 skill_lv, t_tick tick, int32& flag) const override {
+		map_session_data* sd = BL_CAST(BL_PC, src);
+
+		if (sd == nullptr || !binding_shot_is_rogue(src)) {
+			SkillDoubleStrafe::castendDamageId(src, target, skill_lv, tick, flag);
+			return;
+		}
+
+		block_list* partner = nullptr;
+		auto ready = s_binding_shot_ready.find(sd->status.char_id);
+
+		if (ready == s_binding_shot_ready.end() || DIFF_TICK(tick, ready->second) >= 0)
+			map_foreachinallrange(binding_shot_find_partner, target, 1, BL_CHAR, src, target, &partner);
+
+		if (partner == nullptr) {
+			skill_attack(BF_WEAPON, src, src, target, getSkillId(), skill_lv, tick, flag);
+			return;
+		}
+
+		s_binding_shot_ready[sd->status.char_id] = tick + BINDING_SHOT_BIND_COOLDOWN;
+		s_binding_shot_single_hit = true;
+		bool target_hit = skill_attack(BF_WEAPON, src, src, target, getSkillId(), skill_lv, tick, flag) > 0;
+		bool partner_hit = skill_attack(BF_WEAPON, src, src, partner, getSkillId(), skill_lv, tick, flag) > 0;
+		s_binding_shot_single_hit = false;
+
+		// Only arrows that land bind (a miss does not stun)
+		if (target_hit)
+			binding_shot_stun(src, target, skill_lv);
+		if (partner_hit)
+			binding_shot_stun(src, partner, skill_lv);
+	}
+};
+
 std::unique_ptr<const SkillImpl> SkillFactoryCustom::create(const e_skill skill_id) const {
 switch (skill_id) {
+case AC_DOUBLE:
+return std::make_unique<SkillCustomBindingShot>();
 case BS_ADRENALINE:
 return std::make_unique<SkillCustomAdrenalineRush>();
 default:
