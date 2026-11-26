@@ -276,12 +276,44 @@ public:
 	}
 };
 
+// [RO Sandbox] Domain Set (RG_FLAGGRAFFITI reskin; Piece + Intimidate merged), Lv 10
+// Paints a Graffiti (7x7, only the center is drawn) lasting 60s + 30s x Lv. Effects live in
+// skill.cpp (onplace/onleft, skill_domainset_shields), status.cpp (SC_DOMAINSET) and mob.cpp.
+// One Domain per Rogue: casting again moves it.
+class SkillCustomDomainSet : public SkillImpl {
+public:
+	SkillCustomDomainSet() : SkillImpl(RG_FLAGGRAFFITI) {}
+
+	void castendPos2(block_list* src, int32 x, int32 y, uint16 skill_lv, t_tick tick, int32& flag) const override {
+		if (unit_data* ud = unit_bl2ud(src); ud != nullptr) {
+			std::shared_ptr<s_skill_unit_group> old;
+
+			do {
+				old = nullptr;
+				for (const auto& group : ud->skillunits) {
+					if (group->skill_id == RG_FLAGGRAFFITI) {
+						old = group;
+						break;
+					}
+				}
+				if (old != nullptr)
+					skill_delunitgroup(old);
+			} while (old != nullptr);
+		}
+
+		skill_unitsetting(src, getSkillId(), skill_lv, x, y, 0);
+		flag |= 1;
+	}
+};
+
 std::unique_ptr<const SkillImpl> SkillFactoryCustom::create(const e_skill skill_id) const {
 switch (skill_id) {
 case AC_DOUBLE:
 return std::make_unique<SkillCustomBindingShot>();
 case RG_STRIPHELM:
 return std::make_unique<SkillCustomDivestStrikes>();
+case RG_FLAGGRAFFITI:
+return std::make_unique<SkillCustomDomainSet>();
 case BS_ADRENALINE:
 return std::make_unique<SkillCustomAdrenalineRush>();
 default:

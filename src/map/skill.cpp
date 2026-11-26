@@ -6210,6 +6210,12 @@ std::shared_ptr<s_skill_unit_group> skill_unitsetting(block_list *src, uint16 sk
 	if (DIFF_TICK(group->tick, gettick()) > SKILLUNITTIMER_INTERVAL)
 		active_flag = 0;
 
+	// [RO Sandbox] Domain Set paints a Graffiti too: it shows "<caster>'s Domain"
+	if (skill_id == RG_FLAGGRAFFITI) {
+		group->valstr = (char *) aMalloc(MESSAGE_SIZE*sizeof(char));
+		safesnprintf(group->valstr, MESSAGE_SIZE, "%s's Domain", sd ? sd->status.name : "Rogue");
+	}
+
 	// Put message for Talkie Box & Graffiti
 	if (skill_id == HT_TALKIEBOX || skill_id == RG_GRAFFITI) {
 		group->valstr=(char *) aMalloc(MESSAGE_SIZE*sizeof(char));
@@ -6540,6 +6546,18 @@ static int32 skill_unit_onplace(skill_unit *unit, block_list *bl, t_tick tick)
 		case UNT_QUAGMIRE:
 			if( !sce && battle_check_target(unit,bl,sg->target_flag) > 0 )
 				sc_start4(ss, bl,type,100,sg->skill_lv,sg->group_id,0,0,sg->limit);
+			break;
+
+		case UNT_GRAFFITI: // [RO Sandbox] Domain Set: party inside gets the buff, enemy players the debuff
+			if (sg->skill_id == RG_FLAGGRAFFITI && !sce && bl->type == BL_PC) {
+				map_session_data* ssd = BL_CAST(BL_PC, ss);
+				map_session_data* tsd = BL_CAST(BL_PC, bl);
+
+				if (bl == ss || (ssd != nullptr && tsd->status.party_id != 0 && tsd->status.party_id == ssd->status.party_id))
+					sc_start4(ss, bl, type, 100, sg->skill_lv, sg->group_id, 0, 0, sg->limit);
+				else if (battle_check_target(ss, bl, BCT_ENEMY) > 0)
+					sc_start4(ss, bl, type, 100, sg->skill_lv, sg->group_id, 1, 0, sg->limit);
+			}
 			break;
 
 		case UNT_VOLCANO:
@@ -7779,6 +7797,7 @@ int32 skill_unit_onleft(uint16 skill_id, block_list *bl, t_tick tick)
 		case NC_STEALTHFIELD:
 		case NC_NEUTRALBARRIER:
 		case SU_NYANGGRASS:
+		case RG_FLAGGRAFFITI: // [RO Sandbox] Domain Set
 			if (sce)
 				status_change_end(bl, type);
 			break;
@@ -10926,6 +10945,9 @@ int32 skill_sit(map_session_data *sd, bool sitting)
 	else
 		clif_status_load(sd, EFST_SIT, 0);
 
+	if (sd->sc.getSCE(SC_DOMAINSET) != nullptr) // [RO Sandbox] Domain Set regen doubles while sitting
+		status_calc_bl(sd, { SCB_REGEN });
+
 	if (!flag) // No need to count area if no skills are learned.
 		return 0;
 
@@ -11167,12 +11189,65 @@ int32 skill_graffitiremover(block_list *bl, va_list ap)
 		return 0;
 
 	if ((unit->group) && (unit->group->unit_id == UNT_GRAFFITI)) {
+		if (remove == 0 && unit->group->skill_id == RG_FLAGGRAFFITI)
+			return 0; // [RO Sandbox] A Domain Set doesn't block Scribble
 		if (remove == 1)
 			skill_delunit(unit);
 		return 1;
 	}
 
 	return 0;
+}
+
+/**
+ * [RO Sandbox] Domain Set: true when bl is a player inside a Domain together with its caster
+ * and at least one other party member of the caster. Non-boss monsters then lose aggro on bl.
+ */
+bool skill_domainset_shields(block_list* bl)
+{
+	map_session_data* sd = BL_CAST(BL_PC, bl);
+
+	if (sd == nullptr)
+		return false;
+
+	status_change_entry* sce = sd->sc.getSCE(SC_DOMAINSET);
+
+	if (sce == nullptr || sce->val3 != 0)
+		return false;
+
+	std::shared_ptr<s_skill_unit_group> group = skill_id2group(sce->val2);
+
+	if (group == nullptr)
+		return false;
+
+	map_session_data* caster = map_id2sd(group->src_id);
+
+	if (caster == nullptr || caster->status.party_id == 0)
+		return false;
+
+	status_change_entry* csce = caster->sc.getSCE(SC_DOMAINSET);
+
+	if (csce == nullptr || csce->val2 != sce->val2)
+		return false; // The caster must be inside
+
+	struct party_data* p = party_search(caster->status.party_id);
+
+	if (p == nullptr)
+		return false;
+
+	for (int32 i = 0; i < MAX_PARTY; i++) {
+		map_session_data* member = p->data[i].sd;
+
+		if (member == nullptr || member == caster)
+			continue;
+
+		status_change_entry* msce = member->sc.getSCE(SC_DOMAINSET);
+
+		if (msce != nullptr && msce->val2 == sce->val2)
+			return true;
+	}
+
+	return false;
 }
 
 /// Greed effect

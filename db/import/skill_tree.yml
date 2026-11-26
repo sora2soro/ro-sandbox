@@ -420,6 +420,38 @@ Body:
             Level: 0
           - Name: RG_STEALCOIN
             Level: 2
+      # [RO Sandbox] Hand-added (Phase 6 Rogue): Domain Set (RG_FLAGGRAFFITI) merges Piece and Intimidate.
+      # Remover and Scribble are granted free with Domain Set (pc_skillup); their prereq is Domain Set 1.
+      - Name: RG_INTIMIDATE
+        MaxLevel: 0
+      - Name: RG_FLAGGRAFFITI
+        MaxLevel: 10
+        Requires:
+          - Name: RG_CLEANER
+            Level: 0
+          - Name: RG_BACKSTAP
+            Level: 4
+          - Name: RG_RAID
+            Level: 5
+      - Name: RG_CLEANER
+        MaxLevel: 1
+        Requires:
+          - Name: RG_GANGSTER
+            Level: 0
+          - Name: RG_FLAGGRAFFITI
+            Level: 1
+      - Name: RG_GRAFFITI
+        MaxLevel: 1
+        Requires:
+          - Name: RG_FLAGGRAFFITI
+            Level: 1
+      - Name: RG_PLAGIARISM
+        MaxLevel: 10
+        Requires:
+          - Name: RG_INTIMIDATE
+            Level: 0
+          - Name: RG_FLAGGRAFFITI
+            Level: 5
   # [RO Sandbox] Hand-added: Full Divestment is replaced by Divest Strikes, so Stalkers no longer learn it
   - Job: Stalker
     Tree:

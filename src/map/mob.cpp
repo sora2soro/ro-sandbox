@@ -1338,6 +1338,9 @@ static int32 mob_ai_sub_hard_activesearch(block_list *bl,va_list ap)
 		!status_has_mode(&md->status,MD_STATUSIMMUNE))
 		return 0; //Gangster paradise protection.
 
+	if (!status_has_mode(&md->status, MD_STATUSIMMUNE) && skill_domainset_shields(bl))
+		return 0; // [RO Sandbox] Domain Set: party inside the Domain has no aggro
+
 	if (battle_config.hom_setting&HOMSET_FIRST_TARGET &&
 		(*target) != nullptr && (*target)->type == BL_HOM && bl->type != BL_HOM)
 		return 0; //For some reason Homun targets are never overridden.
@@ -1910,6 +1913,7 @@ static bool mob_ai_sub_hard(mob_data *md, t_tick tick)
 			(
 				tbl->type == BL_PC &&
 				((((TBL_PC*)tbl)->state.gangsterparadise && !(mode&MD_STATUSIMMUNE)) ||
+				(!(mode&MD_STATUSIMMUNE) && skill_domainset_shields(tbl)) || // [RO Sandbox] Domain Set
 				((TBL_PC*)tbl)->invincible_timer != INVALID_TIMER)
 		)) {	//No valid target
 			if (mob_warpchase(md, tbl) > 0)

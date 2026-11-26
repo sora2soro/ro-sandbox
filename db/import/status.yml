@@ -73,3 +73,18 @@ Body:
       Def: true
     Flags:
       NoSave: true
+  # [RO Sandbox] Domain Set: standing in the Domain (val3 0 = party buff, 1 = enemy player debuff)
+  - Status: Domainset
+    Icon: EFST_GROUNDMAGIC
+    CalcFlags:
+      Dex: true
+      Luk: true
+      Batk: true
+      Watk: true
+      Def: true
+      Regen: true
+    Flags:
+      NoSave: true
+      NoDispell: true
+      NoBanishingBuster: true
+      NoClearance: true

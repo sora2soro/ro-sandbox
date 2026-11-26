@@ -578,6 +578,63 @@ Body:
           Amount: 28
         - Level: 10
           Amount: 30
+  # [RO Sandbox] Domain Set (Piece reskin; Piece + Intimidate merged): 7x7 Graffiti zone, effects in C++
+  - Id: 221
+    Name: RG_FLAGGRAFFITI
+    Description: Domain Set
+    MaxLevel: 10
+    Range: 9
+    Duration1:
+      - Level: 1
+        Time: 90000
+      - Level: 2
+        Time: 120000
+      - Level: 3
+        Time: 150000
+      - Level: 4
+        Time: 180000
+      - Level: 5
+        Time: 210000
+      - Level: 6
+        Time: 240000
+      - Level: 7
+        Time: 270000
+      - Level: 8
+        Time: 300000
+      - Level: 9
+        Time: 330000
+      - Level: 10
+        Time: 360000
+    Requires:
+      SpCost:
+        - Level: 1
+          Amount: 22
+        - Level: 2
+          Amount: 24
+        - Level: 3
+          Amount: 26
+        - Level: 4
+          Amount: 28
+        - Level: 5
+          Amount: 30
+        - Level: 6
+          Amount: 32
+        - Level: 7
+          Amount: 34
+        - Level: 8
+          Amount: 36
+        - Level: 9
+          Amount: 38
+        - Level: 10
+          Amount: 40
+    Unit:
+      Id: Graffiti
+      Layout: 3
+      Interval: -1
+      Target: All
+      Flag:
+        RangedSingleUnit: true
+    Status: Domainset
   - Id: 1004
     Name: AS_VENOMKNIFE
     Description: Twin Needle

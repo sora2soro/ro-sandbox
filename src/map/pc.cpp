@@ -9204,6 +9204,12 @@ void pc_skillup(map_session_data *sd,uint16 skill_id)
 				pc_skill(sd, TF_DETOXIFY, 1, ADDSKILL_PERMANENT);
 			} else if (skill_id == TF_THROWSTONE && pc_checkskill(sd, TF_PICKSTONE) == 0) {
 				pc_skill(sd, TF_PICKSTONE, 1, ADDSKILL_PERMANENT);
+			} else if (skill_id == RG_FLAGGRAFFITI) {
+				// [RO Sandbox] Domain Set unlocks Remover and Scribble for free (granted: no points, not refunded on reset)
+				if (pc_checkskill(sd, RG_CLEANER) == 0)
+					pc_skill(sd, RG_CLEANER, 1, ADDSKILL_PERMANENT_GRANTED);
+				if (pc_checkskill(sd, RG_GRAFFITI) == 0)
+					pc_skill(sd, RG_GRAFFITI, 1, ADDSKILL_PERMANENT_GRANTED);
 			}
 			if (pc_checkskill(sd, SG_DEVIL) && ((sd->class_&MAPID_THIRDMASK) == MAPID_STAR_EMPEROR || pc_is_maxjoblv(sd)))
 				clif_status_change(sd, EFST_DEVIL1, 1, 0, 0, 0, 1); //Permanent blind effect from SG_DEVIL.

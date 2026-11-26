@@ -648,6 +648,7 @@ bool skill_check_cloaking(block_list *bl, struct status_change_entry *sce);
 int8 skill_isCopyable(map_session_data *sd, uint16 skill_id);
 
 int32 skill_graffitiremover(block_list *bl, va_list ap); // [Valaris]
+bool skill_domainset_shields(block_list* bl); // [RO Sandbox] Domain Set aggro removal
 
 // Abnormal status
 bool skill_isNotOk( uint16 skill_id, map_session_data& sd );

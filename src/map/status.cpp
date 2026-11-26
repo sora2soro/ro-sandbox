@@ -5430,6 +5430,14 @@ void status_calc_regen_rate(block_list *bl, struct regen_data *regen, status_cha
 	if (sc == nullptr || sc->empty())
 		return;
 
+	// [RO Sandbox] Domain Set: +10% HP/SP recovery per level for the party inside, doubled while sitting
+	if (status_change_entry* sce = sc->getSCE(SC_DOMAINSET); sce != nullptr && sce->val3 == 0) {
+		int32 bonus = 10 * sce->val1 * (bl->type == BL_PC && pc_issit(static_cast<map_session_data*>(bl)) ? 2 : 1);
+
+		regen->rate.hp += bonus;
+		regen->rate.sp += bonus;
+	}
+
 	// No HP or SP regen
 	if ((sc->getSCE(SC_POISON) && !sc->getSCE(SC_SLOWPOISON))
 		|| (sc->getSCE(SC_DPOISON) && !sc->getSCE(SC_SLOWPOISON))
@@ -7082,6 +7090,8 @@ static uint16 status_calc_dex(block_list *bl, status_change *sc, int32 dex)
 {
 	if(sc == nullptr || sc->empty())
 		return cap_value(dex,0,USHRT_MAX);
+	if (status_change_entry* sce = sc->getSCE(SC_DOMAINSET); sce != nullptr && sce->val3 == 0) // [RO Sandbox] Domain Set: +2 DEX per level
+		dex += 2 * sce->val1;
 
 	if(sc->getSCE(SC_HARMONIZE)) {
 		dex -= sc->getSCE(SC_HARMONIZE)->val2;
@@ -7157,6 +7167,8 @@ static uint16 status_calc_luk(block_list *bl, status_change *sc, int32 luk)
 {
 	if(sc == nullptr || sc->empty())
 		return cap_value(luk,0,USHRT_MAX);
+	if (status_change_entry* sce = sc->getSCE(SC_DOMAINSET); sce != nullptr && sce->val3 == 0) // [RO Sandbox] Domain Set: +2 LUK per level
+		luk += 2 * sce->val1;
 
 	if(sc->getSCE(SC_HARMONIZE)) {
 		luk -= sc->getSCE(SC_HARMONIZE)->val2;
@@ -7338,6 +7350,8 @@ static int32 status_calc_batk(block_list *bl, status_change *sc, int32 batk)
 {
 	if(sc == nullptr || sc->empty())
 		return batk;
+	if (status_change_entry* sce = sc->getSCE(SC_DOMAINSET); sce != nullptr && sce->val3 == 1) // [RO Sandbox] Domain Set: enemy players -2% ATK per level
+		batk -= batk * 2 * sce->val1 / 100;
 
 	if (sc->getSCE(SC_VOLCANO))
 		batk += sc->getSCE(SC_VOLCANO)->val2;
@@ -7384,6 +7398,8 @@ static uint16 status_calc_watk(block_list *bl, status_change *sc, int32 watk)
 {
 	if(sc == nullptr || sc->empty())
 		return cap_value(watk,0,USHRT_MAX);
+	if (status_change_entry* sce = sc->getSCE(SC_DOMAINSET); sce != nullptr && sce->val3 == 1) // [RO Sandbox] Domain Set: enemy players -2% ATK per level
+		watk -= watk * 2 * sce->val1 / 100;
 
 #ifndef RENEWAL
 	if(sc->getSCE(SC_DRUMBATTLE))
@@ -7853,6 +7869,8 @@ static defType status_calc_def(block_list *bl, status_change *sc, int32 def)
 		def -= def * sc->getSCE(SC_STRIPSHIELD)->val2/100;
 	if (status_change_entry* sce = sc->getSCE(SC_DIVESTSTEAL)) // [RO Sandbox] Divest Strikes: stolen DEF
 		def += sce->val3;
+	if (status_change_entry* sce = sc->getSCE(SC_DOMAINSET); sce != nullptr && sce->val3 == 1) // [RO Sandbox] Domain Set: enemy players -2% DEF per level
+		def -= def * 2 * sce->val1 / 100;
 	if (sc->getSCE(SC_FLING))
 		def -= def * (sc->getSCE(SC_FLING)->val2)/100;
 	if( sc->getSCE(SC_FREEZING) )
