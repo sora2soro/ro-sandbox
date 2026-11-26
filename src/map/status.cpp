@@ -6967,8 +6967,10 @@ static uint16 status_calc_vit(block_list *bl, status_change *sc, int32 vit)
 		vit += 1;
 	if(sc->getSCE(SC_JUMPINGCLAN))
 		vit += 1;
-	if(sc->getSCE(SC_STRIPARMOR) && bl->type != BL_PC)
+	if(sc->getSCE(SC_STRIPARMOR)) // [RO Sandbox] also players (Divest Strikes sets val2; native player strips use 0)
 		vit -= vit * sc->getSCE(SC_STRIPARMOR)->val2/100;
+	if (status_change_entry* sce = sc->getSCE(SC_DIVESTSTEAL)) // [RO Sandbox] Divest Strikes: stolen VIT
+		vit += sce->val4;
 	if(sc->getSCE(SC_FULL_THROTTLE))
 		vit += vit * sc->getSCE(SC_FULL_THROTTLE)->val3 / 100;
 	if(bl->type == BL_PC && sc->getSCE(SC_DEFENCE))
@@ -7049,9 +7051,12 @@ static uint16 status_calc_int(block_list *bl, status_change *sc, int32 int_)
 	if (sc->getSCE(SC_UNIVERSESTANCE))
 		int_ += sc->getSCE(SC_UNIVERSESTANCE)->val2;
 
+	if(sc->getSCE(SC_STRIPHELM)) // [RO Sandbox] also players (Divest Strikes sets val2; native player strips use 0)
+		int_ -= int_ * sc->getSCE(SC_STRIPHELM)->val2/100;
+	if (status_change_entry* sce = sc->getSCE(SC_DIVESTSTEAL)) // [RO Sandbox] Divest Strikes: stolen INT
+		int_ += sce->val1;
+
 	if(bl->type != BL_PC) {
-		if(sc->getSCE(SC_STRIPHELM))
-			int_ -= int_ * sc->getSCE(SC_STRIPHELM)->val2/100;
 		if(sc->getSCE(SC__STRIPACCESSORY))
 			int_ -= int_ * sc->getSCE(SC__STRIPACCESSORY)->val2 / 100;
 	}
@@ -7336,6 +7341,8 @@ static int32 status_calc_batk(block_list *bl, status_change *sc, int32 batk)
 
 	if (sc->getSCE(SC_VOLCANO))
 		batk += sc->getSCE(SC_VOLCANO)->val2;
+	if (status_change_entry* sce = sc->getSCE(SC_DIVESTSTEAL)) // [RO Sandbox] Divest Strikes: stolen ATK
+		batk += sce->val2;
 #ifndef RENEWAL
 	if(sc->getSCE(SC_GATLINGFEVER))
 		batk += sc->getSCE(SC_GATLINGFEVER)->val3;
@@ -7842,8 +7849,10 @@ static defType status_calc_def(block_list *bl, status_change *sc, int32 def)
 		def /= 2;
 	if(sc->getSCE(SC_PROVOKE) && bl->type != BL_PC) // Provoke doesn't alter player defense->
 		def -= def * sc->getSCE(SC_PROVOKE)->val3/100;
-	if(sc->getSCE(SC_STRIPSHIELD) && bl->type != BL_PC) // Player doesn't have def reduction only equip removed
+	if(sc->getSCE(SC_STRIPSHIELD)) // [RO Sandbox] also players (Divest Strikes sets val2; native player strips use 0)
 		def -= def * sc->getSCE(SC_STRIPSHIELD)->val2/100;
+	if (status_change_entry* sce = sc->getSCE(SC_DIVESTSTEAL)) // [RO Sandbox] Divest Strikes: stolen DEF
+		def += sce->val3;
 	if (sc->getSCE(SC_FLING))
 		def -= def * (sc->getSCE(SC_FLING)->val2)/100;
 	if( sc->getSCE(SC_FREEZING) )
@@ -11101,21 +11110,22 @@ static bool status_change_start_post_delay(block_list* src, block_list* bl, sc_t
 					status_change_start(src,tsd, type, 10000, val1, val2, 0, 1, tick, SCSTART_NOAVOID|SCSTART_NOICON);
 			}
 			break;
+		// [RO Sandbox] Divest on bosses/MVPs (no longer boss-immune) cuts half as much
 		case SC_STRIPWEAPON:
 			if (!sd) // Watk reduction
-				val2 = 25;
+				val2 = status_get_class_(bl) == CLASS_BOSS ? 12 : 25;
 			break;
 		case SC_STRIPSHIELD:
 			if (!sd) // Def reduction
-				val2 = 15;
+				val2 = status_get_class_(bl) == CLASS_BOSS ? 7 : 15;
 			break;
 		case SC_STRIPARMOR:
 			if (!sd) // Vit reduction
-				val2 = 40;
+				val2 = status_get_class_(bl) == CLASS_BOSS ? 20 : 40;
 			break;
 		case SC_STRIPHELM:
 			if (!sd) // Int reduction
-				val2 = 40;
+				val2 = status_get_class_(bl) == CLASS_BOSS ? 20 : 40;
 			break;
 		case SC_AUTOSPELL:
 			// Val1 Skill LV of Autospell

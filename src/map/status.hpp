@@ -1451,6 +1451,7 @@ enum sc_type : int16 {
 
 	SC_PHANTOMLEAP,
 	SC_POISON_IMMUNITY,
+	SC_DIVESTSTEAL, // [RO Sandbox] Divest Strikes: stats stolen by the Rogue
 	SC_MAX, //Automatically updated max, used in for's to check we are within bounds.
 };
 

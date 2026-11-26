@@ -50,3 +50,26 @@ Body:
     CalcFlags:
       Hit: true
       Aspd: true
+  # [RO Sandbox] Divest Strikes: Divest works on bosses/MVPs at half effect (halved in status.cpp)
+  - Status: Stripweapon
+    Flags:
+      BossResist: false
+  - Status: Stripshield
+    Flags:
+      BossResist: false
+  - Status: Striparmor
+    Flags:
+      BossResist: false
+  - Status: Striphelm
+    Flags:
+      BossResist: false
+  # [RO Sandbox] Divest Strikes: stats the Rogue stole (val1 INT, val2 ATK, val3 DEF, val4 VIT)
+  - Status: Diveststeal
+    Icon: EFST_BLANK
+    CalcFlags:
+      Int: true
+      Vit: true
+      Batk: true
+      Def: true
+    Flags:
+      NoSave: true

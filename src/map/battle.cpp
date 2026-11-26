@@ -4466,7 +4466,7 @@ static uint16 battle_get_atkpercent( const block_list& bl, uint16 skill_id, cons
 		atkpercent -= 25;
 	if (sc.getSCE(SC_PROVOKE))
 		atkpercent += sc.getSCE(SC_PROVOKE)->val2;
-	if (sc.getSCE(SC_STRIPWEAPON) && bl.type != BL_PC)
+	if (sc.getSCE(SC_STRIPWEAPON)) // [RO Sandbox] also players (Divest Strikes sets val2; native player strips use 0)
 		atkpercent -= sc.getSCE(SC_STRIPWEAPON)->val2;
 	if (sc.getSCE(SC_CONCENTRATION))
 		atkpercent += sc.getSCE(SC_CONCENTRATION)->val2;

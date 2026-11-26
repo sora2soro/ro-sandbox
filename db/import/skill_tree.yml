@@ -400,3 +400,37 @@ Body:
         Requires:
           - Name: TF_STEAL
             Level: 6
+      # [RO Sandbox] Hand-added (Phase 6 Rogue): Divest Strikes replaces the four Divests;
+      # Slyness now requires Steal Coin 2. Mirror these in the RO_Skill_Trees sheet.
+      - Name: RG_STRIPHELM
+        MaxLevel: 10
+        Requires:
+          - Name: RG_STEALCOIN
+            Level: 2
+      - Name: RG_STRIPSHIELD
+        MaxLevel: 0
+      - Name: RG_STRIPARMOR
+        MaxLevel: 0
+      - Name: RG_STRIPWEAPON
+        MaxLevel: 0
+      - Name: RG_GANGSTER
+        MaxLevel: 1
+        Requires:
+          - Name: RG_STRIPSHIELD
+            Level: 0
+          - Name: RG_STEALCOIN
+            Level: 2
+  # [RO Sandbox] Hand-added: Full Divestment needs Divest Strikes 10 (all four divests) instead of the removed Divests
+  - Job: Stalker
+    Tree:
+      - Name: ST_FULLSTRIP
+        MaxLevel: 5
+        Requires:
+          - Name: RG_STRIPWEAPON
+            Level: 0
+          - Name: RG_STRIPSHIELD
+            Level: 0
+          - Name: RG_STRIPARMOR
+            Level: 0
+          - Name: RG_STRIPHELM
+            Level: 10

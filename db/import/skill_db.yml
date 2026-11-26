@@ -526,6 +526,58 @@ Body:
   - Id: 211
     Name: RG_STEALCOIN
     Range: -1
+  # [RO Sandbox] Divest Strikes (Divest Helm reskin): a (50% x Lv) ATK strike whose level band applies
+  # Divest Helm / Weapon / Shield / Armor and steals the cut stats (skill_factory_custom.cpp)
+  - Id: 218
+    Name: RG_STRIPHELM
+    Description: Divest Strikes
+    MaxLevel: 10
+    DamageFlags:
+      NoDamage: false
+    Element: Weapon
+    Duration1:
+      - Level: 1
+        Time: 75000
+      - Level: 2
+        Time: 90000
+      - Level: 3
+        Time: 105000
+      - Level: 4
+        Time: 120000
+      - Level: 5
+        Time: 135000
+      - Level: 6
+        Time: 150000
+      - Level: 7
+        Time: 165000
+      - Level: 8
+        Time: 180000
+      - Level: 9
+        Time: 195000
+      - Level: 10
+        Time: 210000
+    Requires:
+      SpCost:
+        - Level: 1
+          Amount: 12
+        - Level: 2
+          Amount: 14
+        - Level: 3
+          Amount: 16
+        - Level: 4
+          Amount: 18
+        - Level: 5
+          Amount: 20
+        - Level: 6
+          Amount: 22
+        - Level: 7
+          Amount: 24
+        - Level: 8
+          Amount: 26
+        - Level: 9
+          Amount: 28
+        - Level: 10
+          Amount: 30
   - Id: 1004
     Name: AS_VENOMKNIFE
     Description: Twin Needle

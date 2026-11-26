@@ -2004,6 +2004,7 @@
 	export_constant(SC_WIND_CHARM_POWER);
 	export_constant(SC_GROUND_CHARM_POWER);
 	export_constant(SC_RSTRIKES); // [RO Sandbox] Rapid Strikes
+	export_constant(SC_DIVESTSTEAL); // [RO Sandbox] Divest Strikes
 
 /// Do not modify code below this, until the end of the API hook, since it will be automatically generated again
 /// @APIHOOK_START(EFST_CONST)

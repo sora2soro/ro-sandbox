@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <unordered_map>
 
+#include <common/strlib.hpp>
+
 #include "map/clif.hpp"
 #include "map/map.hpp"
 #include "map/pc.hpp"
@@ -205,10 +207,81 @@ public:
 	}
 };
 
+// [RO Sandbox] Divest Strikes (RG_STRIPHELM reskin, replaces the four Divest skills)
+// A (50% x Lv) ATK melee strike. If it lands, the level band applies divests (guaranteed,
+// still blocked by Chemical Protection and unstrippable gear):
+//   Lv 1-3: Helm | Lv 4-6: Helm, Weapon | Lv 7-8: Helm, Shield, Weapon | Lv 9-10: all four
+// Each divest cuts a stat (monsters: Helm -40% INT, Weapon -25% ATK, Shield -15% DEF,
+// Armor -40% VIT; players and bosses/MVPs half; players also lose the gear) and the Rogue
+// gains the amount cut (SC_DIVESTSTEAL). Duration 60s + 15s x Lv for both.
+// A new strike replaces the previously stolen stats.
+class SkillCustomDivestStrikes : public WeaponSkillImpl {
+public:
+	SkillCustomDivestStrikes() : WeaponSkillImpl(RG_STRIPHELM) {}
+
+	void calculateSkillRatio(const Damage* wd, const block_list* src, const block_list* target, uint16 skill_lv, int32& base_skillratio, int32 mflag) const override {
+		base_skillratio += 50 * skill_lv - 100;
+	}
+
+	void castendDamageId(block_list* src, block_list* target, uint16 skill_lv, t_tick tick, int32& flag) const override {
+		if (skill_attack(BF_WEAPON, src, src, target, getSkillId(), skill_lv, tick, flag) <= 0)
+			return; // Missed: nothing divested
+
+		status_change* tsc = status_get_sc(target);
+		status_data* tstatus = status_get_status_data(*target);
+
+		if (tsc == nullptr || tstatus == nullptr || status_isdead(*target))
+			return;
+
+		struct s_divest { int32 min_lv; sc_type sc; sc_type protect; int32 full_rate; };
+		static const s_divest divests[4] = {
+			{ 1, SC_STRIPHELM,   SC_CP_HELM,   40 }, // INT
+			{ 4, SC_STRIPWEAPON, SC_CP_WEAPON, 25 }, // ATK
+			{ 7, SC_STRIPSHIELD, SC_CP_SHIELD, 15 }, // DEF
+			{ 9, SC_STRIPARMOR,  SC_CP_ARMOR,  40 }, // VIT
+		};
+		bool half = target->type == BL_PC || status_get_class_(target) == CLASS_BOSS;
+		t_tick duration = skill_get_time(getSkillId(), skill_lv);
+		// Read the stats before any cut applies
+		const int32 base[4] = { tstatus->int_, tstatus->batk + tstatus->rhw.atk, tstatus->def, tstatus->vit };
+		int32 stolen[4] = {};
+		bool any = false;
+
+		for (int32 i = 0; i < 4; i++) {
+			if (skill_lv < divests[i].min_lv || tsc->getSCE(divests[i].protect) != nullptr)
+				continue;
+
+			int32 rate = half ? divests[i].full_rate / 2 : divests[i].full_rate; // 20 / 12 / 7 / 20 when halved
+			// Players need the rate passed in; monsters get it (halved for bosses) inside status_change_start
+			if (!status_change_start(src, target, divests[i].sc, 10000, skill_lv, target->type == BL_PC ? rate : 0, 0, 0, duration, SCSTART_NOTICKDEF))
+				continue; // e.g. nothing equipped in that slot
+
+			stolen[i] = base[i] * rate / 100;
+			any = true;
+		}
+
+		if (!any)
+			return;
+
+		status_change_end(src, SC_DIVESTSTEAL);
+		sc_start4(src, src, SC_DIVESTSTEAL, 100, stolen[0], stolen[1], stolen[2], stolen[3], duration);
+
+		if (map_session_data* sd = BL_CAST(BL_PC, src); sd != nullptr) {
+			char msg[CHAT_SIZE_MAX];
+
+			safesnprintf(msg, sizeof(msg), "Divest Strikes: stole +%d INT, +%d ATK, +%d DEF, +%d VIT for %ds.",
+				stolen[0], stolen[1], stolen[2], stolen[3], (int32)(duration / 1000));
+			clif_displaymessage(sd->fd, msg);
+		}
+	}
+};
+
 std::unique_ptr<const SkillImpl> SkillFactoryCustom::create(const e_skill skill_id) const {
 switch (skill_id) {
 case AC_DOUBLE:
 return std::make_unique<SkillCustomBindingShot>();
+case RG_STRIPHELM:
+return std::make_unique<SkillCustomDivestStrikes>();
 case BS_ADRENALINE:
 return std::make_unique<SkillCustomAdrenalineRush>();
 default:
