@@ -172,5 +172,10 @@ T, nl = load("skilltreeview.lub")
 removed = [l for l in T if re.search(r"SKID\.(RG_STRIPSHIELD|RG_STRIPARMOR|RG_STRIPWEAPON|RG_INTIMIDATE|ST_FULLSTRIP),", l)]
 T = [l for l in T if l not in removed]
 log.append("tree removed: " + "; ".join(x.strip() for x in removed))
+# Martial Prowess (SM_SWORD) only sits in the Novice block; show it in the Rogue tab too (free slot 15)
+i = next(k for k, l in enumerate(T) if l.strip().startswith("[JOBID.JT_ROGUE] = {"))
+if not any("SKID.SM_SWORD" in T[k] for k in range(i, i + 40) if not T[k].strip().startswith("}")):
+    T.insert(i + 1, "\t\t[15] = SKID.SM_SWORD,")
+    log.append("tree added: JT_ROGUE [15] = SKID.SM_SWORD")
 save("skilltreeview.lub", T, nl)
 print("\n".join(log))
