@@ -6448,6 +6448,8 @@ void status_calc_bl_main(block_list& bl, std::bitset<SCB_MAX> flag)
 
 			amotion += sd->bonus.aspd_add;
 #endif
+			if (pc_martial_prowess(sd)) // [RO Sandbox] Martial Prowess: +1 ASPD with a one-handed weapon
+				amotion -= 10;
 			amotion = status_calc_fix_aspd(&bl, sc, amotion);
 			if (sc != nullptr) {
 				if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES)) {

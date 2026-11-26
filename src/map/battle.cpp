@@ -2361,7 +2361,8 @@ int64 battle_addmastery(map_session_data *sd,block_list *target,int64 dmg,int32 
 				damage += (skill * 3);
 #endif
 		case W_DAGGER:
-			if((skill = pc_checkskill(sd,SM_SWORD)) > 0)
+			// [RO Sandbox] The Rogue line's Sword Mastery is Martial Prowess: no ATK bonus
+			if((skill = pc_checkskill(sd,SM_SWORD)) > 0 && (sd->class_ & MAPID_SECONDMASK) != MAPID_ROGUE)
 				damage += (skill * 4);
 			if((skill = pc_checkskill(sd,GN_TRAINING_SWORD)) > 0)
 				damage += skill * 10;
@@ -4411,7 +4412,8 @@ static void battle_calc_multi_attack(struct Damage* wd, block_list *src,block_li
 			if (wd->div_ > 1)
 				wd->type = DMG_MULTI_HIT;
 		}
-		if( wd->div_ == 1 && ( ( skill_lv = pc_checkskill(sd,TF_DOUBLE) ) > 0 && sd->weapontype1 == W_DAGGER )
+		// [RO Sandbox] Martial Prowess: Double Attack also works with any one-handed weapon
+		if( wd->div_ == 1 && ( ( skill_lv = pc_checkskill(sd,TF_DOUBLE) ) > 0 && ( sd->weapontype1 == W_DAGGER || pc_martial_prowess(sd) ) )
 			|| ( pc_checkskill_flag(*sd, TF_DOUBLE) > SKILL_FLAG_PERMANENT && sd->weapontype1 != W_FIST )
 			|| ( sd->bonus.double_rate > 0 && sd->weapontype1 != W_FIST ) // Will fail bare-handed
 			|| ( sc && sc->getSCE(SC_KAGEMUSYA) && sd->weapontype1 != W_FIST )) // Will fail bare-handed

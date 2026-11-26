@@ -390,8 +390,9 @@ Body:
             Level: 2
   - Job: Rogue
     Tree:
+      # [RO Sandbox] Hand-edited: Sword Mastery is Martial Prowess for the Rogue line, a Lv 1 skill
       - Name: SM_SWORD
-        MaxLevel: 10
+        MaxLevel: 1
         Requires:
           - Name: NV_BASIC
             Level: 9
