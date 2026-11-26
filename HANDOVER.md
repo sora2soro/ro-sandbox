@@ -53,6 +53,7 @@ Design source: `RO_Skill_Trees` sheet, Rogue tab. Rogue/Stalker/Baby Rogue are m
 
 ### Rogue client lua (manual, not in repo)
 Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
+**Load order gotcha (found 2026-11-27):** the client also has a loose `data\luafiles514\lua files\skillinfoz\` folder, and it reads that folder **before** `custom.grf`. Update the loose copies too (or remove them), then fully restart FroggoClient.
 **Scripted:** `tools/sandbox/client_lua_rogue.py` applies every edit below (plus Slyness/Remover/Scribble requirement text) to extracted copies of the three `.lub` files; see its header for the extract/run steps. Put the outputs back with GRF Editor (client closed).
 - `skillinfolist.lub`: `SKID.AC_DOUBLE` SkillName -> `"Binding Shot"` (Hunters/Archers will also see this name); `SKID.RG_PLAGIARISM` SkillName -> `"Mimicry"`; `SKID.RG_STRIPHELM` SkillName -> `"Divest Strikes"`, MaxLv -> 10, `_NeedSkillList` -> Steal Coin 2; `SKID.RG_GANGSTER` `_NeedSkillList` -> `{ SKID.RG_STEALCOIN, 2 }`.
 - `skillinfolist.lub`: `SKID.SM_SWORD` SkillName -> `"Martial Prowess"` (every job sees this name; the description below covers both).
