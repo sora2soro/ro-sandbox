@@ -134,7 +134,7 @@ namespace {
 	bool binding_shot_is_rogue(const block_list* src) {
 		const map_session_data* sd = BL_CAST(BL_PC, src);
 
-		return sd != nullptr && (sd->class_ & MAPID_UPPERMASK) == MAPID_ROGUE;
+		return sd != nullptr && (sd->class_ & MAPID_SECONDMASK) == MAPID_ROGUE;
 	}
 
 	int32 binding_shot_find_partner(block_list* bl, va_list ap) {

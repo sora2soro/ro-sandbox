@@ -802,8 +802,16 @@ int8 skill_isCopyable(map_session_data *sd, uint16 skill_id) {
 		return 2;
 
 	//Plagiarism only able to copy skill while SC_PRESERVE is not active and skill is copyable by Plagiarism
-	if (copyable.option & SKILL_COPY_PLAGIARISM && pc_checkskill(sd,RG_PLAGIARISM) > 0 && sd->sc.getSCE(SC_PRESERVE) == nullptr)
+	if (copyable.option & SKILL_COPY_PLAGIARISM && pc_checkskill(sd,RG_PLAGIARISM) > 0 && sd->sc.getSCE(SC_PRESERVE) == nullptr) {
+		// [RO Sandbox] Mimicry: skills that need a job-specific resource (spirit spheres, coins) cannot be copied
+		const std::shared_ptr<s_skill_db> skill = skill_db.find(skill_id);
+
+		for (int32 i = 0; i < MAX_SKILL_LEVEL; i++) {
+			if (skill->require.spiritball[i] != 0)
+				return 0;
+		}
 		return 1;
+	}
 
 	return 0;
 }
@@ -2559,8 +2567,8 @@ static void skill_do_copy(block_list* src,block_list *bl, uint16 skill_id, uint1
 
 				pc_skill_plagiarism_reset(*tsd, 1);
 
-				//Cap level to RG_PLAGIARISM level
-				lv = min(skill_lv, pc_checkskill(tsd, RG_PLAGIARISM));
+				// [RO Sandbox] Mimicry: the copy is learned at Mimicry's level, capped at the skill's max level
+				lv = (uint8)std::min<int32>(pc_checkskill(tsd, RG_PLAGIARISM), skill_get_max(skill_id));
 
 				tsd->cloneskill_idx = idx;
 				pc_setglobalreg(tsd, add_str(SKILL_VAR_PLAGIARISM), skill_id);
