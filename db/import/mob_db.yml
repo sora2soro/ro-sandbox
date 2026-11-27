@@ -2546,6 +2546,45 @@ Body:
   - Id: 1059
     BaseExp: 147468
     JobExp: 203775
+    MvpDrops:
+      - Item: Rough_Wind
+        Rate: 1500
+        Index: 0
+      - Item: Royal_Jelly
+        Rate: 4000
+        Index: 1
+      - Item: Scarlet_Jewel
+        Rate: 3000
+        Index: 2
+    Drops:
+      - Item: Gungnir
+        Rate: 150
+        Index: 0
+      - Item: Honey
+        Rate: 10000
+        Index: 1
+      - Item: Coronet
+        Rate: 250
+        Index: 2
+      - Item: Old_Card_Album
+        Rate: 1000
+        Index: 3
+      - Item: Young_Twig
+        Rate: 10
+        Index: 4
+      - Item: Elunium
+        Rate: 4268
+        Index: 5
+      - Item: Red_Square_Bag
+        Rate: 100
+        Index: 6
+      - Item: Mistress_Card
+        Rate: 1
+        Index: 7
+        StealProtected: true
+      - Item: Katar_Of_Piercing_Wind_
+        Rate: 250
+        Index: 8
   - Id: 1060
     BaseExp: 1665
     JobExp: 2625
@@ -3808,6 +3847,45 @@ Body:
   - Id: 1115
     BaseExp: 93843
     JobExp: 96525
+    MvpDrops:
+      - Item: Tiger's_Skin
+        Rate: 5000
+        Index: 0
+      - Item: Tiger_Footskin
+        Rate: 1000
+        Index: 1
+      - Item: Flame_Heart
+        Rate: 3000
+        Index: 2
+    Drops:
+      - Item: Fire_Brand
+        Rate: 150
+        Index: 0
+      - Item: Smoking_Pipe
+        Rate: 250
+        Index: 1
+      - Item: Honey
+        Rate: 10000
+        Index: 2
+      - Item: Katar_Of_Raging_Blaze
+        Rate: 500
+        Index: 3
+      - Item: Tiger_Footskin
+        Rate: 250
+        Index: 4
+      - Item: Elunium
+        Rate: 2300
+        Index: 5
+      - Item: Krieg
+        Rate: 100
+        Index: 6
+      - Item: Eddga_Card
+        Rate: 1
+        Index: 7
+        StealProtected: true
+      - Item: Katar_Of_Raging_Blaze_
+        Rate: 250
+        Index: 8
   - Id: 1116
     BaseExp: 1222
     JobExp: 22680
@@ -4640,6 +4718,29 @@ Body:
   - Id: 1154
     BaseExp: 15326
     JobExp: 16012
+    Drops:
+      - Item: Vroken_Sword
+        Rate: 4365
+        Index: 0
+      - Item: Honey_Jar
+        Rate: 2500
+        Index: 1
+      - Item: Elunium_Stone
+        Rate: 20
+        Index: 2
+      - Item: Falchion_
+        Rate: 500
+        Index: 3
+      - Item: Stiletto_
+        Rate: 150
+        Index: 4
+      - Item: Undershirt_
+        Rate: 100
+        Index: 5
+      - Item: Pasana_Card
+        Rate: 1
+        Index: 6
+        StealProtected: true
   - Id: 1155
     BaseExp: 6288
     JobExp: 21330
@@ -4733,6 +4834,45 @@ Body:
   - Id: 1159
     BaseExp: 120656
     JobExp: 123337
+    MvpDrops:
+      - Item: Frozen_Heart
+        Rate: 500
+        Index: 0
+      - Item: Crystal_Jewel
+        Rate: 1000
+        Index: 1
+      - Item: Star_Crumb
+        Rate: 4000
+        Index: 2
+    Drops:
+      - Item: Thin_N'_Long_Tongue
+        Rate: 9700
+        Index: 0
+      - Item: Forturn_Sword
+        Rate: 500
+        Index: 1
+      - Item: Sucsamad
+        Rate: 150
+        Index: 2
+      - Item: Jaws_Of_Ant
+        Rate: 5000
+        Index: 3
+      - Item: Mr_Scream
+        Rate: 300
+        Index: 4
+      - Item: Elunium
+        Rate: 2900
+        Index: 5
+      - Item: Weihna
+        Rate: 100
+        Index: 6
+      - Item: Phreeoni_Card
+        Rate: 1
+        Index: 7
+        StealProtected: true
+      - Item: Katar_Of_Thornbush_
+        Rate: 250
+        Index: 8
   - Id: 1160
     BaseExp: 930
     JobExp: 2685
@@ -5147,10 +5287,10 @@ Body:
         Rate: 55
         Index: 0
       - Item: Iron
-        Rate: 5645
+        Rate: 8473
         Index: 1
-      - Item: G_Strings
-        Rate: 1000
+      - Item: G_Strings_
+        Rate: 500
         Index: 2
       - Item: Ganster_Mask
         Rate: 15
@@ -5159,10 +5299,10 @@ Body:
         Rate: 50
         Index: 4
       - Item: Iron_Ore
-        Rate: 8914
+        Rate: 10000
         Index: 5
       - Item: Iron_Ore
-        Rate: 8914
+        Rate: 10000
         Index: 6
       - Item: Zerom_Card
         Rate: 13
@@ -6235,6 +6375,42 @@ Body:
   - Id: 1252
     BaseExp: 187687
     JobExp: 150150
+    MvpDrops:
+      - Item: Fang_Of_Garm
+        Rate: 1000
+        Index: 0
+      - Item: Old_Blue_Box
+        Rate: 3000
+        Index: 1
+      - Item: Mistic_Frozen
+        Rate: 3000
+        Index: 2
+    Drops:
+      - Item: Fang_Of_Garm
+        Rate: 5500
+        Index: 0
+      - Item: Ice_Falchon
+        Rate: 150
+        Index: 1
+      - Item: Katar_Of_Cold_Icicle
+        Rate: 500
+        Index: 2
+      - Item: Claw_Of_Garm
+        Rate: 500
+        Index: 3
+      - Item: Elunium
+        Rate: 3977
+        Index: 4
+      - Item: Oridecon
+        Rate: 2900
+        Index: 5
+      - Item: Garm_Card
+        Rate: 1
+        Index: 6
+        StealProtected: true
+      - Item: Katar_Of_Cold_Icicle_
+        Rate: 250
+        Index: 7
   - Id: 1253
     BaseExp: 6187
     JobExp: 12375

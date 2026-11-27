@@ -8,7 +8,9 @@
 #
 # Writes:
 #   db/import/item_db.yml  custom items (ID 30000+) and official items whose
-#                          price or weight differs from rAthena
+#                          price or weight differs from rAthena. "MATK n" in
+#                          an item's Notes adds bonus bMatk,n to its script
+#                          (rAthena's own script lines are kept).
 #   db/import/mob_db.yml   monsters whose drops differ from rAthena, plus the
 #                          early-game boost (see CARD_CHANCE below): regular
 #                          monsters up to Lv 30 drop more common loot and
@@ -129,13 +131,26 @@ def read_rathena_items():
     items = {}
     for path in ITEM_DB_SOURCES:
         cur = None
+        in_script = False
         for line in open(path, encoding="utf-8"):
             m = re.match(r"  - Id: (\d+)", line)
             if m:
                 cur = items[int(m.group(1))] = {}
+                in_script = False
+                continue
+            if cur is None:
+                continue
+            if in_script:
+                if line.startswith("      ") or not line.strip():
+                    if line.strip():
+                        cur["Script"].append(line.rstrip("\n")[6:])
+                    continue
+                in_script = False
+            if line.rstrip() == "    Script: |":
+                cur["Script"], in_script = [], True
                 continue
             m = re.match(r"    (AegisName|Buy|Sell|Weight|Type): (.+)", line)
-            if cur is not None and m:
+            if m:
                 cur[m.group(1)] = m.group(2).strip()
     return items
 
@@ -312,6 +327,17 @@ def early_game(info, drops, math):
 
 # ---------- items ----------
 
+def matk_script(row, script=()):
+    """'MATK n' in Notes -> the item's Script with bonus bMatk,n added, or None.
+    An import entry's Script replaces rAthena's, so its lines are kept."""
+    m = re.search(r"\bMATK (\d+)", row["Notes"])
+    if not m:
+        return None
+    lines = [line for line in script if not re.match(r"\s*bonus bMatk,", line)]
+    lines.append(f"bonus bMatk,{m.group(1)};")
+    return ["    Script: |"] + [f"      {line}" for line in lines]
+
+
 def custom_item(row):
     item_id = int(row["Item ID"])
     notes = row["Notes"]
@@ -354,6 +380,7 @@ def custom_item(row):
         lines.append("    ArmorLevel: 1")  # the only armor level pre-renewal has
     if row["Equip Lv"].strip():
         lines.append(f"    EquipLevelMin: {int(number(row['Equip Lv']))}")
+    lines += matk_script(row) or []
     return lines
 
 
@@ -374,6 +401,7 @@ def changed_official_item(row, rathena):
         lines += [f"    Buy: {int(buy)}", f"    Sell: {int(sell or 0)}"]
     if weight != int(rathena.get("Weight", 0)):
         lines.append(f"    Weight: {weight}")
+    lines += matk_script(row, rathena.get("Script", [])) or []
     if not lines:
         return None
     return [f"  - Id: {row['Item ID']}", f"    AegisName: {row['Aegis Name']}"] + lines

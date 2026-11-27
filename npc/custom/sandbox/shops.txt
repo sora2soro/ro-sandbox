@@ -1,0 +1,18 @@
+//===== RO Sandbox ===========================================
+//= Extra stock for official NPC shops
+//===== Description: =========================================
+//= [RO Sandbox] Adds items to official shops at server start,
+//= so the upstream shop lines in npc/merchants/shops.txt
+//= stay untouched. Price -1 uses the item's Buy price from
+//= the item database (RO_Items_PreRenewal sheet).
+//=
+//= Morocc Armor Dealer (morocc_in 141,60): Pantie [0] and
+//= Undershirt [0]. Their slotted versions drop from Zerom
+//= and Pasana instead.
+//============================================================
+
+-	script	sandbox_shops	-1,{
+OnInit:
+	npcshopadditem "Armor Dealer#moc", 2339, -1, 2522, -1;
+	end;
+}

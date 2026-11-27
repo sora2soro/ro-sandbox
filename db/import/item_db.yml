@@ -558,6 +558,75 @@ Body:
     AegisName: Prawn
     Buy: 800
     Sell: 400
+  - Id: 1131
+    AegisName: Ice_Falchon
+    Script: |
+      bonus bAtkEle,Ele_Water;
+      bonus2 bAddEff,Eff_Freeze,500;
+      bonus2 bAddEff2,Eff_Freeze,10;
+      skill "MG_COLDBOLT",3;
+      bonus3 bAutoSpell,"MG_COLDBOLT",3,100;
+      bonus bMatk,75;
+  - Id: 1133
+    AegisName: Fire_Brand
+    Script: |
+      bonus bAtkEle,Ele_Fire;
+      skill "MG_FIREBOLT",3;
+      bonus3 bAutoSpell,"MG_FIREBOLT",3,100;
+      bonus bMatk,75;
+  - Id: 1136
+    AegisName: Solar_Sword
+    Script: |
+      bonus bAtkEle,Ele_Fire;
+      bonus2 bHPDrainRate,1000,1;
+      bonus2 bSPLossRate,15,10000;
+      bonus bMatk,100;
+  - Id: 1137
+    AegisName: Excalibur
+    Script: |
+      bonus bInt,5;
+      bonus bLuk,10;
+      bonus bDex,-1;
+      bonus bAtkEle,Ele_Holy;
+      bonus bMatk,120;
+  - Id: 1143
+    AegisName: Gaia_Sword
+    Script: |
+      bonus2 bAddMonsterDropItemGroup,IG_Ore,10000;
+      bonus bMatk,100;
+  - Id: 1148
+    AegisName: Star_Dust_Blade
+    Script: |
+      bonus2 bAddEff,Eff_Stun,500;
+      bonus bUnbreakableWeapon;
+      bonus bMatk,70;
+  - Id: 1234
+    AegisName: Moonlight_Sword
+    Script: |
+      bonus bMaxSPrate,10;
+      bonus bSPDrainValue,3;
+      bonus bMatk,38;
+  - Id: 1236
+    AegisName: Sucsamad
+    Script: |
+      bonus2 bAddEle,Ele_Earth,10;
+      bonus2 bAddEle,Ele_Wind,10;
+      bonus bUnbreakableWeapon;
+      bonus bMatk,70;
+  - Id: 1237
+    AegisName: Grimtooth_
+    Script: |
+      bonus bFlee,10;
+      bonus bFlee2,5;
+      bonus bDefRate,-50;
+      bonus bDef2Rate,-50;
+      bonus bMatk,69;
+  - Id: 1239
+    AegisName: Poison_Knife
+    Script: |
+      bonus bAtkEle,Ele_Poison;
+      bonus2 bAddEff,Eff_Poison,3000;
+      bonus bMatk,64;
   - Id: 7604
     AegisName: Flour
     Buy: 100
