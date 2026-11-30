@@ -2324,7 +2324,8 @@ bool status_check_visibility(const block_list* src, const block_list* target, bo
 			case BL_PC: {
 					const map_session_data* tsd = static_cast<const map_session_data*>(target);
 
-					if (((tsc->option&(OPTION_HIDE|OPTION_CLOAK|OPTION_CHASEWALK)) || tsc->getSCE(SC_CAMOUFLAGE) || tsc->getSCE(SC_STEALTHFIELD) || tsc->getSCE(SC_SUHIDE)) && !is_boss && (tsd->special_state.perfect_hiding || !is_detector))
+					// [RO Sandbox] Slyness: hidden Rogues can't be detected by non-boss detector monsters either
+					if (((tsc->option&(OPTION_HIDE|OPTION_CLOAK|OPTION_CHASEWALK)) || tsc->getSCE(SC_CAMOUFLAGE) || tsc->getSCE(SC_STEALTHFIELD) || tsc->getSCE(SC_SUHIDE)) && !is_boss && (tsd->special_state.perfect_hiding || !is_detector || pc_checkskill(tsd, RG_GANGSTER) > 0))
 						return false;
 					if ((tsc->getSCE(SC_CLOAKINGEXCEED) || tsc->getSCE(SC_NEWMOON)) && !is_boss && ((tsd && tsd->special_state.perfect_hiding) || is_detector))
 						return false;
@@ -8129,7 +8130,7 @@ static uint16 status_calc_speed(block_list *bl, status_change *sc, int32 speed)
 
 		// GetMoveSlowValue()
 		if( sd && sc->getSCE(SC_HIDING) && pc_checkskill(sd,RG_TUNNELDRIVE) > 0 )
-			val = 120 - 6 * pc_checkskill(sd,RG_TUNNELDRIVE);
+			val = pc_checkskill(sd, RG_GANGSTER) > 0 ? 0 : 120 - 6 * pc_checkskill(sd,RG_TUNNELDRIVE); // [RO Sandbox] Slyness: Stalk at full walking speed
 		else if( sd && sc->getSCE(SC_CHASEWALK) && sc->getSCE(SC_CHASEWALK)->val3 < 0 )
 			val = sc->getSCE(SC_CHASEWALK)->val3;
 		else {

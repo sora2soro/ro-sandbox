@@ -10905,7 +10905,8 @@ static int32 skill_sit_out(block_list *bl, va_list ap)
 	if (map_foreachinallrange(skill_sit_count, sd, range, BL_PC, flag) > 1)
 		return 0;
 
-	if (flag&1 && sd->state.gangsterparadise)
+	// [RO Sandbox] Slyness works solo: a Rogue who is still sitting keeps it when others stand up
+	if (flag&1 && sd->state.gangsterparadise && !(pc_issit(sd) && pc_checkskill(sd, RG_GANGSTER) > 0))
 		sd->state.gangsterparadise = 0;
 	if (flag&2 && sd->state.rest) {
 		sd->state.rest = 0;
@@ -10952,10 +10953,15 @@ int32 skill_sit(map_session_data *sd, bool sitting)
 		return 0;
 
 	if (sitting) {
+		if (flag&1) // [RO Sandbox] Slyness works solo: non-boss monsters ignore a sitting Rogue
+			sd->state.gangsterparadise = 1;
 		if (map_foreachinallrange(skill_sit_count, sd, range, BL_PC, flag) > 1)
 			map_foreachinallrange(skill_sit_in, sd, range, BL_PC, flag);
-	} else
+	} else {
+		if (flag&1) // [RO Sandbox] Slyness: standing up always ends it for this Rogue
+			sd->state.gangsterparadise = 0;
 		map_foreachinallrange(skill_sit_out, sd, range, BL_PC, flag, range);
+	}
 
 	return 0;
 }

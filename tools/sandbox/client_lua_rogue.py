@@ -163,9 +163,11 @@ desc("ST_PRESERVE", ["Preserve", "Max Level: 1", "^CC3399Requirement: Mimicry 10
 
 desc("RG_GANGSTER", ["Slyness", "Max Level: 1", "^CC3399Requirement: Steal Coin 2^000000",
     "Skill Form: ^6666CCPassive^000000",
-    "Description: " + C + "When 2 or more characters with Slyness",
-    "sit beside each other (3x3), monsters will not",
-    "attack them, except ^00A100Boss^777777es." + E])
+    "Description: " + C + "While sitting, even alone, monsters will",
+    "not attack you. While hidden, ^0000FFStalk^777777 moves at",
+    "full walking speed and monsters that can",
+    "detect hidden players can't find you.",
+    "^00A100Boss^777777es are not fooled." + E])
 
 for skid, name, text in [("RG_CLEANER", "Remover", ["Erases Graffiti in an 11x11 area,", "including Domains. Unlocked free with Domain Set."]),
                          ("RG_GRAFFITI", "Scribble", ["Writes your text on the ground for 3", "minutes. Needs 1 ^990099Red Gemstone^777777. Unlocked", "free with Domain Set."])]:
