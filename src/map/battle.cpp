@@ -2318,7 +2318,8 @@ int64 battle_addmastery(map_session_data *sd,block_list *target,int64 dmg,int32 
 		target->type == BL_MOB && //This bonus doesn't work against players.
 		(battle_check_undead(status->race,status->def_ele) || status->race == RC_DEMON) )
 		damage += static_cast<decltype(damage)>(skill * (sd->status.base_level / 20.0 + 3.0));
-	if( (skill = pc_checkskill(sd, RA_RANGERMAIN)) > 0 && (status->race == RC_BRUTE || status->race == RC_PLAYER_DORAM || status->race == RC_PLANT || status->race == RC_FISH) )
+	if( (skill = pc_checkskill(sd, RA_RANGERMAIN)) > 0 && (sd->class_ & MAPID_SECONDMASK) != MAPID_ROGUE // [RO Sandbox] Martial Prowess for Rogues
+		&& (status->race == RC_BRUTE || status->race == RC_PLAYER_DORAM || status->race == RC_PLANT || status->race == RC_FISH) )
 		damage += (skill * 5);
 	if( (skill = pc_checkskill(sd,NC_RESEARCHFE)) > 0 && (status->def_ele == ELE_FIRE || status->def_ele == ELE_EARTH) )
 		damage += (skill * 10);
@@ -2361,8 +2362,7 @@ int64 battle_addmastery(map_session_data *sd,block_list *target,int64 dmg,int32 
 				damage += (skill * 3);
 #endif
 		case W_DAGGER:
-			// [RO Sandbox] The Rogue line's Sword Mastery is Martial Prowess: no ATK bonus
-			if((skill = pc_checkskill(sd,SM_SWORD)) > 0 && (sd->class_ & MAPID_SECONDMASK) != MAPID_ROGUE)
+			if((skill = pc_checkskill(sd,SM_SWORD)) > 0)
 				damage += (skill * 4);
 			if((skill = pc_checkskill(sd,GN_TRAINING_SWORD)) > 0)
 				damage += skill * 10;
@@ -4412,7 +4412,7 @@ static void battle_calc_multi_attack(struct Damage* wd, block_list *src,block_li
 			if (wd->div_ > 1)
 				wd->type = DMG_MULTI_HIT;
 		}
-		// [RO Sandbox] Martial Prowess: Double Attack also works with any one-handed weapon
+		// [RO Sandbox] Martial Prowess: Double Attack also works with any one-handed weapon or a bow
 		if( wd->div_ == 1 && ( ( skill_lv = pc_checkskill(sd,TF_DOUBLE) ) > 0 && ( sd->weapontype1 == W_DAGGER || pc_martial_prowess(sd) ) )
 			|| ( pc_checkskill_flag(*sd, TF_DOUBLE) > SKILL_FLAG_PERMANENT && sd->weapontype1 != W_FIST )
 			|| ( sd->bonus.double_rate > 0 && sd->weapontype1 != W_FIST ) // Will fail bare-handed
@@ -4917,7 +4917,7 @@ static void battle_calc_defense_reduction( Damage* wd, block_list* src, block_li
 		if (src->type == BL_MOB && (battle_check_undead(sstatus->race, sstatus->def_ele) || sstatus->race == RC_DEMON) && //This bonus already doesn't work vs players
 			(skill = pc_checkskill(tsd, AL_DP)) > 0)
 			vit_def += (int32)(((float)tsd->status.base_level / 25.0 + 3.0) * skill + 0.5);
-		if( src->type == BL_MOB && (skill=pc_checkskill(tsd,RA_RANGERMAIN))>0 &&
+		if( src->type == BL_MOB && (skill=pc_checkskill(tsd,RA_RANGERMAIN))>0 && (tsd->class_ & MAPID_SECONDMASK) != MAPID_ROGUE && // [RO Sandbox] Martial Prowess for Rogues
 			(sstatus->race == RC_BRUTE || sstatus->race == RC_PLAYER_DORAM || sstatus->race == RC_FISH || sstatus->race == RC_PLANT) )
 			vit_def += skill*5;
 		if( src->type == BL_MOB && (skill = pc_checkskill(tsd, NC_RESEARCHFE)) > 0 &&

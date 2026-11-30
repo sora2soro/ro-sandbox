@@ -635,6 +635,11 @@ Body:
       Flag:
         RangedSingleUnit: true
     Status: Domainset
+  # [RO Sandbox] Martial Prowess (Ranger Main reskin, Rogue line): Lv 1 passive, effect in pc_martial_prowess
+  - Id: 2235
+    Name: RA_RANGERMAIN
+    Description: Martial Prowess
+    MaxLevel: 1
   - Id: 1004
     Name: AS_VENOMKNIFE
     Description: Twin Needle

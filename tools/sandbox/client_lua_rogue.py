@@ -75,7 +75,7 @@ info("RG_FLAGGRAFFITI", "Domain Set", 10, [20 + 2 * l for l in range(1, 11)], Tr
 info("RG_GANGSTER", "Slyness", 1, [0], False, [1], [("RG_STEALCOIN", 2)])
 info("RG_CLEANER", "Remover", 1, [5], False, [1], [("RG_FLAGGRAFFITI", 1)])
 info("RG_GRAFFITI", "Scribble", 1, [15], False, [1], [("RG_FLAGGRAFFITI", 1)])
-info("SM_SWORD", "Martial Prowess", 10, [0] * 10, False, [1] * 10)
+info("RA_RANGERMAIN", "Martial Prowess", 1, [0], False, [1])
 save("skillinfolist.lub", L, nl)
 
 # ---------------- skilldescript.lub ----------------
@@ -145,14 +145,13 @@ desc("RG_FLAGGRAFFITI", ["Domain Set", "Max Level: 10", "^CC3399Requirement: Bac
     "^CC6600DEF^777777. Unlocks Remover and Scribble." + E]
     + ["[Lv %d]: %sRecovery +%d%%, DEX/LUK +%d, Enemy ATK/DEF -%d%%, %ds%s" % (l, C, 10 * l, 2 * l, 2 * l, 60 + 30 * l, E) for l in range(1, 11)])
 
-desc("SM_SWORD", ["Martial Prowess", "Max Level: 10 (Rogue: 1)",
+desc("RA_RANGERMAIN", ["Martial Prowess", "Max Level: 1",
     "Skill Form: ^6666CCPassive^000000",
-    "Description: " + C + "Rogue/Stalker: with a one-handed",
-    "weapon, ^CC6600ASPD^777777 +1 and ^0000FFDouble Attack^777777 works",
-    "with it (no ATK bonus). Other jobs: ^CC6600ATK^777777 +4",
-    "per level with ^990099Daggers^777777 and ^990099One-handed Swords^777777." + E,
-    "[Rogue Lv 1]: " + C + "ASPD +1, Double Attack with one-handed weapons" + E]
-    + ["[Lv %d]: %sATK +%d (other jobs)%s" % (l, C, 4 * l, E) for l in range(1, 11)])
+    "Description: " + C + "While wielding a ^990099Bow^777777 or a one-handed",
+    "weapon (^990099Dagger^777777, ^990099Sword^777777, ^990099Axe^777777, ^990099Mace^777777, ^990099Rod^777777,",
+    "^990099Book^777777, ^990099Knuckle^777777): ^CC6600ASPD^777777 +1, and ^0000FFDouble Attack^777777",
+    "works with that weapon at your Double Attack level." + E,
+    "[Lv 1]: " + C + "ASPD +1, Double Attack with bows and one-handed weapons" + E])
 
 desc("RG_GANGSTER", ["Slyness", "Max Level: 1", "^CC3399Requirement: Steal Coin 2^000000",
     "Skill Form: ^6666CCPassive^000000",
@@ -172,11 +171,11 @@ T, nl = load("skilltreeview.lub")
 removed = [l for l in T if re.search(r"SKID\.(RG_STRIPSHIELD|RG_STRIPARMOR|RG_STRIPWEAPON|RG_INTIMIDATE|ST_FULLSTRIP),", l)]
 T = [l for l in T if l not in removed]
 log.append("tree removed: " + "; ".join(x.strip() for x in removed))
-# Martial Prowess (SM_SWORD) only sits in the Novice block; show it in the Rogue tab too (free slot 15)
+# Martial Prowess (RA_RANGERMAIN reskin) goes in the Rogue tab, free slot 15
 i = next(k for k, l in enumerate(T) if l.strip().startswith("[JOBID.JT_ROGUE] = {"))
 j = next(k for k in range(i + 1, len(T)) if T[k].strip().startswith("}"))
-if not any("SKID.SM_SWORD" in T[k] for k in range(i, j)):
-    T.insert(i + 1, "\t\t[15] = SKID.SM_SWORD,")
-    log.append("tree added: JT_ROGUE [15] = SKID.SM_SWORD")
+if not any("SKID.RA_RANGERMAIN" in T[k] for k in range(i, j)):
+    T.insert(i + 1, "\t\t[15] = SKID.RA_RANGERMAIN,")
+    log.append("tree added: JT_ROGUE [15] = SKID.RA_RANGERMAIN")
 save("skilltreeview.lub", T, nl)
 print("\n".join(log))

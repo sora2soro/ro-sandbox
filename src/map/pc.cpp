@@ -5703,16 +5703,17 @@ int32 pc_modifybuyvalue(const map_session_data* sd, int32 orig_value )
 }
 
 /**
- * [RO Sandbox] Martial Prowess (Sword Mastery for the Rogue line): true when a Rogue/Stalker
- * with the skill wields a one-handed weapon. Gives +1 ASPD (status.cpp) and lets Double
- * Attack work with that weapon (battle.cpp). Rogues get no Sword Mastery ATK bonus.
+ * [RO Sandbox] Martial Prowess (Ranger Main reskin, Rogue line): true when a Rogue/Stalker
+ * with the skill wields a one-handed weapon or a bow. Gives +1 ASPD (status.cpp) and lets
+ * Double Attack work with that weapon (battle.cpp). Ranger Main's own bonuses are off for Rogues.
  */
 bool pc_martial_prowess(const map_session_data* sd)
 {
-	if (sd == nullptr || (sd->class_ & MAPID_SECONDMASK) != MAPID_ROGUE || pc_checkskill(sd, SM_SWORD) <= 0)
+	if (sd == nullptr || (sd->class_ & MAPID_SECONDMASK) != MAPID_ROGUE || pc_checkskill(sd, RA_RANGERMAIN) <= 0)
 		return false;
 
 	switch (sd->weapontype1) {
+		case W_BOW:
 		case W_DAGGER:
 		case W_1HSWORD:
 		case W_1HAXE:

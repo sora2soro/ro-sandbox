@@ -390,9 +390,8 @@ Body:
             Level: 2
   - Job: Rogue
     Tree:
-      # [RO Sandbox] Hand-edited: Sword Mastery is Martial Prowess for the Rogue line, a Lv 1 skill
       - Name: SM_SWORD
-        MaxLevel: 1
+        MaxLevel: 10
         Requires:
           - Name: NV_BASIC
             Level: 9
@@ -425,6 +424,9 @@ Body:
       # Remover and Scribble are granted free with Domain Set (pc_skillup); their prereq is Domain Set 1.
       - Name: RG_INTIMIDATE
         MaxLevel: 0
+      # [RO Sandbox] Hand-added: Martial Prowess (Ranger Main reskin), Lv 1, no prerequisite
+      - Name: RA_RANGERMAIN
+        MaxLevel: 1
       - Name: RG_FLAGGRAFFITI
         MaxLevel: 10
         Requires:
