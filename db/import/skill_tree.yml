@@ -424,9 +424,14 @@ Body:
       # Remover and Scribble are granted free with Domain Set (pc_skillup); their prereq is Domain Set 1.
       - Name: RG_INTIMIDATE
         MaxLevel: 0
-      # [RO Sandbox] Hand-added: Martial Prowess (Ranger Main reskin), Lv 1, no prerequisite
+      # [RO Sandbox] Hand-added: Martial Prowess (Ranger Main reskin), Lv 1, requires Double Attack 10 + Improve Swiftness 10
       - Name: RA_RANGERMAIN
         MaxLevel: 1
+        Requires:
+          - Name: TF_DOUBLE
+            Level: 10
+          - Name: MC_INCCARRY
+            Level: 10
       - Name: RG_FLAGGRAFFITI
         MaxLevel: 10
         Requires:

@@ -5704,7 +5704,7 @@ int32 pc_modifybuyvalue(const map_session_data* sd, int32 orig_value )
 
 /**
  * [RO Sandbox] Martial Prowess (Ranger Main reskin, Rogue line): true when a Rogue/Stalker
- * with the skill wields a one-handed weapon or a bow. Gives +1 ASPD (status.cpp) and lets
+ * with the skill wields a one-handed weapon or a bow. Gives +10% ASPD (status.cpp) and lets
  * Double Attack work with that weapon (battle.cpp). Ranger Main's own bonuses are off for Rogues.
  */
 bool pc_martial_prowess(const map_session_data* sd)

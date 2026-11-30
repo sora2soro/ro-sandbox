@@ -49,14 +49,14 @@ Design source: `RO_Skill_Trees` sheet, Rogue tab. Rogue/Stalker/Baby Rogue are m
    - **Free unlocks:** learning Domain Set grants Remover and Scribble (`ADDSKILL_PERMANENT_GRANTED` in `pc_skillup`: no points, not refunded on reset); their prereq is Domain Set 1. Remover still erases Graffiti, including Domains. A Domain no longer stops Scribble from being cast.
    - **Skill Lock** (not built) should unlock free at Mimicry 10 the same way, once it has a donor skill.
    - Note: the existing Thief auto-unlocks (Detoxify, Pick Stone) use `ADDSKILL_PERMANENT`, so a skill reset refunds points for them that were never paid.
-7. **Martial Prowess (`RA_RANGERMAIN` reskin, Rogue line, Lv 1, no prerequisite):** Rogue-tab passive that must be learned. While wielding a bow or a one-handed weapon (dagger, 1H sword, 1H axe, mace, rod, book, knuckle): +1 ASPD, and Double Attack (`TF_DOUBLE`, the Thief skill, 5%/lv) works with that weapon, not just daggers. Ranger Main's own race bonuses are switched off for Rogues. `pc_martial_prowess` in `pc.cpp`, used in `status.cpp` (ASPD) and `battle.cpp` (Double Attack). Sword Mastery (`SM_SWORD`) is back to normal for every job (an earlier version reused it, which made Martial Prowess free for anyone who learned Sword Mastery as a Novice). First third-job skill used as a passive donor here: check it isn't greyed out in the tree.
+7. **Martial Prowess (`RA_RANGERMAIN` reskin, Rogue line, Lv 1, requires Double Attack 10 + Improve Swiftness 10):** Rogue-tab passive that must be learned. While wielding a bow or a one-handed weapon (dagger, 1H sword, 1H axe, mace, rod, book, knuckle): +10% ASPD (`aspd_rate -= 100`, next to Improve Swiftness), and Double Attack (`TF_DOUBLE`, the Thief skill, 5%/lv) works with that weapon, not just daggers. Ranger Main's own race bonuses are switched off for Rogues. `pc_martial_prowess` in `pc.cpp`, used in `status.cpp` (ASPD) and `battle.cpp` (Double Attack). Sword Mastery (`SM_SWORD`) is back to normal for every job (an earlier version reused it, which made Martial Prowess free for anyone who learned Sword Mastery as a Novice). First third-job skill used as a passive donor here: check it isn't greyed out in the tree.
 
 ### Rogue client lua (manual, not in repo)
 Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 **Load order gotcha (found 2026-11-27):** the client also has a loose `data\luafiles514\lua files\skillinfoz\` folder, and it reads that folder **before** `custom.grf`. Update the loose copies too (or remove them), then fully restart FroggoClient.
 **Scripted:** `tools/sandbox/client_lua_rogue.py` applies every edit below (plus Slyness/Remover/Scribble requirement text) to extracted copies of the three `.lub` files; see its header for the extract/run steps. Put the outputs back with GRF Editor (client closed).
 - `skillinfolist.lub`: `SKID.AC_DOUBLE` SkillName -> `"Binding Shot"` (Hunters/Archers will also see this name); `SKID.RG_PLAGIARISM` SkillName -> `"Mimicry"`; `SKID.RG_STRIPHELM` SkillName -> `"Divest Strikes"`, MaxLv -> 10, `_NeedSkillList` -> Steal Coin 2; `SKID.RG_GANGSTER` `_NeedSkillList` -> `{ SKID.RG_STEALCOIN, 2 }`.
-- `skillinfolist.lub`: `SKID.RA_RANGERMAIN` SkillName -> `"Martial Prowess"`, MaxLv -> 1. `skilltreeview.lub`: add `[15] = SKID.RA_RANGERMAIN` to the Rogue block. (`SM_SWORD` keeps its original name and text.)
+- `skillinfolist.lub`: `SKID.RA_RANGERMAIN` SkillName -> `"Martial Prowess"`, MaxLv -> 1, `_NeedSkillList` -> `{ SKID.TF_DOUBLE, 10 }, { SKID.MC_INCCARRY, 10 }`. `skilltreeview.lub`: add `[15] = SKID.RA_RANGERMAIN` to the Rogue block. (`SM_SWORD` keeps its original name and text.)
 - `skilltreeview.lub` (Rogue `JT_` block): remove `RG_STRIPSHIELD`, `RG_STRIPARMOR`, `RG_STRIPWEAPON`, `RG_INTIMIDATE`. Stalker block: remove `ST_FULLSTRIP`.
 - `skillinfolist.lub`: `SKID.RG_FLAGGRAFFITI` SkillName -> `"Domain Set"`, MaxLv -> 10, `_NeedSkillList` -> `{ SKID.RG_BACKSTAP, 4 }, { SKID.RG_RAID, 5 }`; `SKID.RG_CLEANER` and `SKID.RG_GRAFFITI` `_NeedSkillList` -> `{ SKID.RG_FLAGGRAFFITI, 1 }`; `SKID.RG_PLAGIARISM` `_NeedSkillList` -> `{ SKID.RG_FLAGGRAFFITI, 5 }`.
 - `skilldescript.lub` blocks:
@@ -140,8 +140,8 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 	"Martial Prowess",
 	"Max Level: 1",
 	"Skill Form: ^6666CCPassive^000000",
-	"Description: ^777777While wielding a Bow or a one-handed weapon: ASPD +1, and Double Attack works with that weapon at your Double Attack level.^000000",
-	"[Lv 1]: ASPD +1, Double Attack with bows and one-handed weapons",
+	"Description: ^777777While wielding a Bow or a one-handed weapon: ASPD +10%, and Double Attack works with that weapon at your Double Attack level.^000000",
+	"[Lv 1]: ASPD +10%, Double Attack with bows and one-handed weapons",
 },
 [SKID.RG_PLAGIARISM] = {
 	"Mimicry",
@@ -160,7 +160,7 @@ Edit in `custom.grf` (`data\luafiles514\lua files\skillinfoz\`), then repack.
 - Mimicry: get hit by a Lv 1 skill -> copy appears at your Mimicry level. A spirit-sphere skill (e.g. Finger Offensive) does not copy.
 - Divest Strikes: tree shows one Divest skill up to Lv 10 (others gone); Slyness learnable with Steal Coin 2. Lv 3 on a mob -> only Helm icon + "stole +X INT". Lv 10 -> four divest icons, chat shows all four stats; check your INT/ATK/DEF/VIT in the stat window went up, and back down after the duration. On an MVP the cut is half. On a player: gear comes off and they lose half the % stats.
 - Domain Set: learning Lv 1 also gives Remover and Scribble (no points spent). Cast it: one graffiti appears; stand in the 7x7 -> ground-magic icon, DEX/LUK up, faster regen (more when sitting). Alone, mobs still attack; with a party member also inside, normal mobs drop aggro, MVPs don't. Recast -> the old Domain disappears. Remover erases it. Scribble still works with a Domain on the map. Enemy player inside (PvP map) -> ATK/DEF down.
-- Martial Prowess: on a Rogue that has NOT learned it, bow and 1H sword ASPD are unchanged. Learn it (1 point, no prerequisite) -> +1 ASPD with a bow or 1H weapon, none with a two-handed weapon; with Double Attack learned, bows and 1H swords double-hit. A Swordsman/Novice Sword Mastery still adds ATK. If the skill is greyed out in the tree, the third-job donor is blocked by the client.
+- Martial Prowess: on a Rogue that has NOT learned it, bow and 1H sword ASPD are unchanged. Learn it (1 point; needs Double Attack 10 + Improve Swiftness 10) -> +10% ASPD with a bow or 1H weapon, none with a two-handed weapon; with Double Attack learned, bows and 1H swords double-hit. A Swordsman/Novice Sword Mastery still adds ATK. If the skill is greyed out in the tree, the third-job donor is blocked by the client.
 - Startup: no `[Error]` about Abra / skill_db.
 
 ## Quality-of-Life Additions

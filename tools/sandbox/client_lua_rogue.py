@@ -75,7 +75,7 @@ info("RG_FLAGGRAFFITI", "Domain Set", 10, [20 + 2 * l for l in range(1, 11)], Tr
 info("RG_GANGSTER", "Slyness", 1, [0], False, [1], [("RG_STEALCOIN", 2)])
 info("RG_CLEANER", "Remover", 1, [5], False, [1], [("RG_FLAGGRAFFITI", 1)])
 info("RG_GRAFFITI", "Scribble", 1, [15], False, [1], [("RG_FLAGGRAFFITI", 1)])
-info("RA_RANGERMAIN", "Martial Prowess", 1, [0], False, [1])
+info("RA_RANGERMAIN", "Martial Prowess", 1, [0], False, [1], [("TF_DOUBLE", 10), ("MC_INCCARRY", 10)])
 save("skillinfolist.lub", L, nl)
 
 # ---------------- skilldescript.lub ----------------
@@ -146,12 +146,13 @@ desc("RG_FLAGGRAFFITI", ["Domain Set", "Max Level: 10", "^CC3399Requirement: Bac
     + ["[Lv %d]: %sRecovery +%d%%, DEX/LUK +%d, Enemy ATK/DEF -%d%%, %ds%s" % (l, C, 10 * l, 2 * l, 2 * l, 60 + 30 * l, E) for l in range(1, 11)])
 
 desc("RA_RANGERMAIN", ["Martial Prowess", "Max Level: 1",
+    "^CC3399Requirement: Double Attack 10, Improve Swiftness 10^000000",
     "Skill Form: ^6666CCPassive^000000",
     "Description: " + C + "While wielding a ^990099Bow^777777 or a one-handed",
     "weapon (^990099Dagger^777777, ^990099Sword^777777, ^990099Axe^777777, ^990099Mace^777777, ^990099Rod^777777,",
-    "^990099Book^777777, ^990099Knuckle^777777): ^CC6600ASPD^777777 +1, and ^0000FFDouble Attack^777777",
+    "^990099Book^777777, ^990099Knuckle^777777): ^CC6600ASPD^777777 +10%, and ^0000FFDouble Attack^777777",
     "works with that weapon at your Double Attack level." + E,
-    "[Lv 1]: " + C + "ASPD +1, Double Attack with bows and one-handed weapons" + E])
+    "[Lv 1]: " + C + "ASPD +10%, Double Attack with bows and one-handed weapons" + E])
 
 desc("RG_GANGSTER", ["Slyness", "Max Level: 1", "^CC3399Requirement: Steal Coin 2^000000",
     "Skill Form: ^6666CCPassive^000000",

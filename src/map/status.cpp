@@ -4538,6 +4538,9 @@ int32 status_calc_pc_sub(map_session_data* sd, uint8 opt)
 	// [RO Sandbox] Improve Swiftness (Thief reskin of MC_INCCARRY): +1.5% attack speed per level
 	if((sd->class_&MAPID_FIRSTMASK)==MAPID_THIEF && (skill=pc_checkskill(sd,MC_INCCARRY))>0)
 		base_status->aspd_rate -= 15*skill;
+	// [RO Sandbox] Martial Prowess (Rogue line): +10% attack speed with a bow or one-handed weapon
+	if (pc_martial_prowess(sd))
+		base_status->aspd_rate -= 100;
 	// [RO Sandbox] Toxicology: +2 INT per level
 	if ((skill = pc_checkskill(sd, GC_RESEARCHNEWPOISON)) > 0)
 		base_status->int_ += 2 * skill;
@@ -6448,8 +6451,6 @@ void status_calc_bl_main(block_list& bl, std::bitset<SCB_MAX> flag)
 
 			amotion += sd->bonus.aspd_add;
 #endif
-			if (pc_martial_prowess(sd)) // [RO Sandbox] Martial Prowess: +1 ASPD with a one-handed weapon or a bow
-				amotion -= 10;
 			amotion = status_calc_fix_aspd(&bl, sc, amotion);
 			if (sc != nullptr) {
 				if (status_change_entry* sce = sc->getSCE(SC_RSTRIKES)) {
