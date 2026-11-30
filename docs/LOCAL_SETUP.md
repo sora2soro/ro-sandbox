@@ -64,6 +64,10 @@ so the converter downloads it directly.
   This writes `db/import/item_db.yml`, `db/import/mob_db.yml` and the client's
   `SystemEN/itemInfo_C.lua`. If the sheet has a problem, it lists what to fix
   and writes nothing.
+- "MATK n" in an item's Notes gives it `bonus bMatk,n` on the server. For
+  official items, `itemInfo_C.lua`'s override table also gets a copy of the
+  item's client entry with "MATK +n" added to its description. Restart the
+  client to see it.
 - `mob_db.yml` also gets the early-game boost for regular monsters up to Lv 30
   (more common loot, more EXP, 10% to 5% cards, easing to 0.5% by Lv 50). Its
   chances are worked out from `conf/battle/drops.conf`, so run the script
