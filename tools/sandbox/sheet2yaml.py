@@ -657,7 +657,8 @@ def client_override(row, rathena, text):
     new = []
     for keyword, desc in changes:
         hits = [i for i in range(seps[0] + 1, at - 1)
-                if re.search(rf"\b{keyword}\b", lines[i])] if keyword else []
+                if re.search(rf"\b{keyword}\b",  # ignore color codes like ^663399
+                             re.sub(r"\^[0-9A-Fa-f]{6}", " ", lines[i]))] if keyword else []
         if keyword and len(hits) != 1:
             errors.append(f"{name}: can't tell which description line is the old "
                           f"{keyword} bonus ({len(hits)} lines mention it)")
