@@ -636,6 +636,7 @@ Body:
       bonus2 bSubEle,Ele_Fire,15;
   - Id: 5025
     AegisName: Helm_Of_Angel
+    Defense: 7
     Script: |
       bonus bAgi,1;
       bonus bLuk,1;
