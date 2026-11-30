@@ -154,6 +154,13 @@ desc("RA_RANGERMAIN", ["Martial Prowess", "Max Level: 1",
     "works with that weapon at your Double Attack level." + E,
     "[Lv 1]: " + C + "ASPD +10%, Double Attack with bows and one-handed weapons" + E])
 
+desc("ST_PRESERVE", ["Preserve", "Max Level: 1", "^CC3399Requirement: Mimicry 10 (free)^000000",
+    "Skill Form: ^3F0099Active^000000", "Type: ^339900Supportive^000000", "Target: ^6666CCCaster^000000",
+    "Description: " + C + "Keeps the skill you copied with",
+    "^0000FFMimicry^777777: no new skill can overwrite it for",
+    "10 minutes. Unlocked free when Mimicry",
+    "reaches Lv 10." + E])
+
 desc("RG_GANGSTER", ["Slyness", "Max Level: 1", "^CC3399Requirement: Steal Coin 2^000000",
     "Skill Form: ^6666CCPassive^000000",
     "Description: " + C + "When 2 or more characters with Slyness",
@@ -178,5 +185,10 @@ j = next(k for k in range(i + 1, len(T)) if T[k].strip().startswith("}"))
 if not any("SKID.RA_RANGERMAIN" in T[k] for k in range(i, j)):
     T.insert(i + 1, "\t\t[15] = SKID.RA_RANGERMAIN,")
     log.append("tree added: JT_ROGUE [15] = SKID.RA_RANGERMAIN")
+# Preserve (Stalker skill, free at Mimicry 10) goes in the Rogue tab next to Mimicry, free slot 37
+j = next(k for k in range(i + 1, len(T)) if T[k].strip().startswith("}"))
+if not any("SKID.ST_PRESERVE" in T[k] for k in range(i, j)):
+    T.insert(i + 1, "\t\t[37] = SKID.ST_PRESERVE,")
+    log.append("tree added: JT_ROGUE [37] = SKID.ST_PRESERVE")
 save("skilltreeview.lub", T, nl)
 print("\n".join(log))

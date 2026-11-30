@@ -2750,6 +2750,18 @@ void pc_calc_skilltree(map_session_data *sd)
 		}
 	} while(flag);
 
+	// [RO Sandbox] Mimicry 10 grants Preserve for free (granted: no points, not refunded on reset).
+	// Also covers characters that reached Mimicry 10 before this rule existed.
+	if (pc_checkskill(sd, RG_PLAGIARISM) >= 10) {
+		uint16 preserve_idx = skill_get_index(ST_PRESERVE);
+
+		if (preserve_idx > 0 && sd->status.skill[preserve_idx].lv == 0) {
+			sd->status.skill[preserve_idx].id = ST_PRESERVE;
+			sd->status.skill[preserve_idx].lv = 1;
+			sd->status.skill[preserve_idx].flag = SKILL_FLAG_PERM_GRANTED;
+		}
+	}
+
 	if( class_ > 0 && sd->status.skill_point == 0 && pc_is_taekwon_ranker(sd) ) {
 		uint16 skid = 0;
 
@@ -9235,6 +9247,9 @@ void pc_skillup(map_session_data *sd,uint16 skill_id)
 					pc_skill(sd, RG_CLEANER, 1, ADDSKILL_PERMANENT_GRANTED);
 				if (pc_checkskill(sd, RG_GRAFFITI) == 0)
 					pc_skill(sd, RG_GRAFFITI, 1, ADDSKILL_PERMANENT_GRANTED);
+			} else if (skill_id == RG_PLAGIARISM && lv >= 10 && pc_checkskill(sd, ST_PRESERVE) == 0) {
+				// [RO Sandbox] Mimicry 10 unlocks Preserve for free (granted: no points, not refunded on reset)
+				pc_skill(sd, ST_PRESERVE, 1, ADDSKILL_PERMANENT_GRANTED);
 			}
 			if (pc_checkskill(sd, SG_DEVIL) && ((sd->class_&MAPID_THIRDMASK) == MAPID_STAR_EMPEROR || pc_is_maxjoblv(sd)))
 				clif_status_change(sd, EFST_DEVIL1, 1, 0, 0, 0, 1); //Permanent blind effect from SG_DEVIL.

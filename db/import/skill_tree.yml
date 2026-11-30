@@ -424,6 +424,12 @@ Body:
       # Remover and Scribble are granted free with Domain Set (pc_skillup); their prereq is Domain Set 1.
       - Name: RG_INTIMIDATE
         MaxLevel: 0
+      # [RO Sandbox] Hand-added: Preserve (Stalker skill) for the Rogue tab; granted free at Mimicry 10 (pc.cpp)
+      - Name: ST_PRESERVE
+        MaxLevel: 1
+        Requires:
+          - Name: RG_PLAGIARISM
+            Level: 10
       # [RO Sandbox] Hand-added: Martial Prowess (Ranger Main reskin), Lv 1, requires Double Attack 10 + Improve Swiftness 10
       - Name: RA_RANGERMAIN
         MaxLevel: 1
