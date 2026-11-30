@@ -8,9 +8,11 @@
 #
 # Writes:
 #   db/import/item_db.yml  custom items (ID 30000+) and official items whose
-#                          price or weight differs from rAthena. "MATK n" in
-#                          an item's Notes adds bonus bMatk,n to its script
-#                          (rAthena's own script lines are kept).
+#                          price, weight or effects differ from rAthena.
+#                          Effects come from an official item's Notes (see
+#                          parse_effect), e.g. "DEF 5; DEX +1; MATK 70;
+#                          Fire property resistance 15%; Blind status
+#                          resistance 60%". Custom items read only "MATK n".
 #   db/import/mob_db.yml   monsters whose drops differ from rAthena, plus the
 #                          early-game boost (see CARD_CHANCE below): regular
 #                          monsters up to Lv 30 drop more common loot and
@@ -28,8 +30,8 @@
 #                          conf/battle/exp.conf keeps Base and Job EXP at 1x.
 # With --client, also writes the client's SystemEN/itemInfo_C.lua (ROTP's
 # custom item file), borrowing each item's icon from its "Client Look (ID)".
-# Official items with "MATK n" in Notes go to its override table: their own
-# client entry with "MATK +n" added to the description.
+# Official items whose Notes change effects go to its override table: their
+# own client entry with the description updated.
 #
 # Needs the sheet shared as "Anyone with the link can view".
 # Standard library only, so nothing to install.
@@ -151,7 +153,7 @@ def read_rathena_items():
             if line.rstrip() == "    Script: |":
                 cur["Script"], in_script = [], True
                 continue
-            m = re.match(r"    (AegisName|Buy|Sell|Weight|Type): (.+)", line)
+            m = re.match(r"    (AegisName|Buy|Sell|Weight|Type|Defense): (.+)", line)
             if m:
                 cur[m.group(1)] = m.group(2).strip()
     return items
@@ -329,15 +331,84 @@ def early_game(info, drops, math):
 
 # ---------- items ----------
 
-def matk_script(row, script=()):
-    """'MATK n' in Notes -> the item's Script with bonus bMatk,n added, or None.
-    An import entry's Script replaces rAthena's, so its lines are kept."""
-    m = re.search(r"\bMATK (\d+)", row["Notes"])
+# Item effects in the Notes of official items, separated by ";", e.g.
+#   DEF 5; DEX +1; INT +1; Fire property resistance 15%; Blind status resistance 60%
+# Each effect replaces rAthena's bonus of the same kind or is added to the
+# item's script; rAthena's other script lines are kept.
+STATS = ["STR", "AGI", "VIT", "INT", "DEX", "LUK"]
+ELEMENTS = {"Neutral": "Ele_Neutral", "Water": "Ele_Water", "Earth": "Ele_Earth",
+            "Fire": "Ele_Fire", "Wind": "Ele_Wind", "Poison": "Ele_Poison",
+            "Holy": "Ele_Holy", "Shadow": "Ele_Dark", "Ghost": "Ele_Ghost",
+            "Undead": "Ele_Undead"}
+STATUSES = {"Stun": "Eff_Stun", "Freeze": "Eff_Freeze", "Stone": "Eff_Stone",
+            "Sleep": "Eff_Sleep", "Poison": "Eff_Poison", "Curse": "Eff_Curse",
+            "Silence": "Eff_Silence", "Confusion": "Eff_Confusion",
+            "Blind": "Eff_Blind", "Bleeding": "Eff_Bleeding"}
+
+
+def parse_effect(text):
+    """One effect -> (key, script line, description line, keyword), or None.
+    The key matches script_key() of the rAthena line it replaces; the keyword
+    finds that bonus's line in the client description."""
+    m = re.fullmatch(r"(STR|AGI|VIT|INT|DEX|LUK|MDEF|MATK) \+?(-?\d+)", text)
+    if m:
+        stat, n = m.group(1), int(m.group(2))
+        name = "b" + stat.capitalize()
+        return ((name,), f"bonus {name},{n};", f"{stat} {n:+d}", stat)
+    m = re.fullmatch(r"(\w+) property resistance (\d+)%", text)
+    if m and m.group(1) in ELEMENTS:
+        e, n = m.group(1), int(m.group(2))
+        return (("bSubEle", ELEMENTS[e]), f"bonus2 bSubEle,{ELEMENTS[e]},{n};",
+                f"{e} property resistance +{n}%", e)
+    m = re.fullmatch(r"(\w+) status resistance (\d+)%", text)
+    if m and m.group(1) in STATUSES:
+        st, n = m.group(1), int(m.group(2))
+        return (("bResEff", STATUSES[st]), f"bonus2 bResEff,{STATUSES[st]},{n * 100};",
+                f"{st} status resistance +{n}%", st)
+    return None
+
+
+def script_key(line):
+    """('bDex',) for 'bonus bDex,1;', ('bSubEle', 'Ele_Fire') for bonus2."""
+    m = re.match(r"\s*bonus(\d?) (\w+)(?:,([^,;]+))?", line)
     if not m:
         return None
-    lines = [line for line in script if not re.match(r"\s*bonus bMatk,", line)]
-    lines.append(f"bonus bMatk,{m.group(1)};")
-    return ["    Script: |"] + [f"      {line}" for line in lines]
+    return (m.group(2),) if m.group(1) in ("", "1") else (m.group(2), m.group(3))
+
+
+def official_effects(row, rathena):
+    """What the item's Notes change: (Defense or None, Script lines or None,
+    description changes as (keyword or None, line))."""
+    name = f"{row['Item ID']} {row['Name']}"
+    defense, effects = None, []
+    for part in filter(None, (p.strip() for p in row["Notes"].split(";"))):
+        m = re.fullmatch(r"DEF (\d+)", part)
+        if m:
+            defense = int(m.group(1))
+        elif parse_effect(part):
+            effects.append(parse_effect(part))
+        else:
+            errors.append(f"{name}: unknown effect '{part}' in Notes")
+    if defense == int(rathena.get("Defense", 0)):
+        defense = None
+    script = list(rathena.get("Script", []))
+    keys = [script_key(line) for line in script]
+    changes = []
+    for key, line, desc, keyword in effects:
+        if key in keys:
+            i = keys.index(key)
+            if script[i].strip() != line:
+                script[i] = line
+                changes.append((keyword, desc))
+        else:
+            script.append(line)
+            changes.append((None, desc))
+    script = script if changes else None
+    return defense, script, changes
+
+
+def script_lines(script):
+    return ["    Script: |"] + [f"      {line}" for line in script]
 
 
 def custom_item(row):
@@ -382,7 +453,9 @@ def custom_item(row):
         lines.append("    ArmorLevel: 1")  # the only armor level pre-renewal has
     if row["Equip Lv"].strip():
         lines.append(f"    EquipLevelMin: {int(number(row['Equip Lv']))}")
-    lines += matk_script(row) or []
+    matk = re.search(r"\bMATK (\d+)", row["Notes"])
+    if matk:
+        lines += script_lines([f"bonus bMatk,{matk.group(1)};"])
     return lines
 
 
@@ -403,7 +476,11 @@ def changed_official_item(row, rathena):
         lines += [f"    Buy: {int(buy)}", f"    Sell: {int(sell or 0)}"]
     if weight != int(rathena.get("Weight", 0)):
         lines.append(f"    Weight: {weight}")
-    lines += matk_script(row, rathena.get("Script", [])) or []
+    defense, script, _ = official_effects(row, rathena)
+    if defense is not None:
+        lines.append(f"    Defense: {defense}")
+    if script:
+        lines += script_lines(script)
     if not lines:
         return None
     return [f"  - Id: {row['Item ID']}", f"    AegisName: {row['Aegis Name']}"] + lines
@@ -550,12 +627,15 @@ def closing_brace(text, start):
     return None
 
 
-def client_override(row, text):
-    """The official item's whole client entry with 'MATK +n' added to its
-    description, above the line before Type, where official items list
-    their bonuses (like Staff's 'INT +2, MATK +70')."""
+def client_override(row, rathena, text):
+    """The official item's whole client entry with its description updated
+    for the Notes effects: a changed bonus replaces its line, a new one is
+    added at the end of the bonus lines (like Staff's 'INT +2, MATK +70'),
+    and DEF updates the Defense line. None if nothing shows a change."""
+    defense, _, changes = official_effects(row, rathena)
+    if defense is None and not changes:
+        return None
     name = f"{row['Item ID']} {row['Name']}"
-    matk = re.search(r"\bMATK (\d+)", row["Notes"]).group(1)
     m = re.search(rf"^[ \t]*\[{row['Item ID']}\] = {{", text, re.M)
     end = m and closing_brace(text, m.end() - 1)
     if end is None:
@@ -569,11 +649,33 @@ def client_override(row, text):
         return None
     lines = block[d.end():d_end].split("\n")
     at = next((i for i, l in enumerate(lines) if "Type:" in l), None)
-    if not at or not re.search(r'"_{5,}"', lines[at - 1]):
+    seps = [i for i, l in enumerate(lines[:at or 0]) if re.search(r'"_{5,}"', l)]
+    if not at or not seps or seps[-1] != at - 1:
         errors.append(f"{name}: no '____' line above Type in its client description")
         return None
     indent = re.match(r"\s*", lines[at - 1]).group(0)
-    lines.insert(at - 1, f'{indent}"MATK +{matk}",')
+    new = []
+    for keyword, desc in changes:
+        hits = [i for i in range(seps[0] + 1, at - 1)
+                if re.search(rf"\b{keyword}\b", lines[i])] if keyword else []
+        if keyword and len(hits) != 1:
+            errors.append(f"{name}: can't tell which description line is the old "
+                          f"{keyword} bonus ({len(hits)} lines mention it)")
+            return None
+        if keyword:
+            lines[hits[0]] = f'{indent}"{desc}",'
+        else:
+            new.append(f'{indent}"{desc}",')
+    if new:
+        if len(seps) == 1:  # no bonus lines yet: start a block of them
+            new.insert(0, lines[at - 1].rstrip(",") + ",")
+        lines[at - 1:at - 1] = new
+    if defense is not None:
+        hits = [i for i, l in enumerate(lines) if re.search(r"Defense:\^000000 \d+", l)]
+        if len(hits) != 1:
+            errors.append(f"{name}: no Defense line in its client description")
+            return None
+        lines[hits[0]] = re.sub(r"(Defense:\^000000 )\d+", rf"\g<1>{defense}", lines[hits[0]])
     return block[:d.end()] + "\n".join(lines) + block[d_end:] + ","
 
 
@@ -736,14 +838,14 @@ def main():
                               "is not in the client's item list")
                 continue
             client_entries.append(client_entry(row, looks[look]))
-        # Official items whose Notes add MATK: show it in their description.
+        # Official items whose Notes change effects: update their description.
         with open(os.path.join(args.client, CLIENT_ITEMINFO), encoding="latin-1") as f:
             official = f.read()
         for row in items_rows:
             item_id = row["Item ID"].strip()
             if (item_id.isdigit() and int(item_id) < CUSTOM_ID_START
-                    and re.search(r"\bMATK \d+", row["Notes"])):
-                entry = client_override(row, official)
+                    and int(item_id) in ra_items and row["Notes"].strip()):
+                entry = client_override(row, ra_items[int(item_id)], official)
                 if entry:
                     override_entries.append(entry)
 
@@ -762,7 +864,7 @@ def main():
     if args.client:
         path = write_client(args.client, client_entries, override_entries)
         print(f"{path}: {len(client_entries)} custom items, "
-              f"{len(override_entries)} official descriptions with MATK")
+              f"{len(override_entries)} official items with updated descriptions")
 
 
 if __name__ == "__main__":

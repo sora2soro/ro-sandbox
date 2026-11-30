@@ -3412,6 +3412,32 @@ Body:
   - Id: 1096
     BaseExp: 611
     JobExp: 1080
+    Drops:
+      - Item: Angelic_Chain
+        Rate: 500
+        Index: 0
+      - Item: Scapulare_
+        Rate: 60
+        Index: 1
+      - Item: Leaf_Of_Yggdrasil
+        Rate: 500
+        Index: 2
+      - Item: Spirit_Chain
+        Rate: 1
+        Index: 3
+      - Item: White_Herb
+        Rate: 2000
+        Index: 4
+      - Item: Apple
+        Rate: 28
+        Index: 5
+      - Item: Emperium
+        Rate: 40
+        Index: 6
+      - Item: Angeling_Card
+        Rate: 1
+        Index: 7
+        StealProtected: true
   - Id: 1097
     BaseExp: 60
     JobExp: 247
