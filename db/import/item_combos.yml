@@ -32,3 +32,24 @@
 Header:
   Type: COMBO_DB
   Version: 1
+
+Body:
+  # [RO Sandbox] Rogue card set: the dead Strip Armor autocast (Rogues can't learn Strip Armor anymore)
+  # becomes Divest Strikes (RG_STRIPHELM) at the level the player has learned. Rest unchanged.
+  - Combos:
+      - Combo:
+          - Stainer_Card
+          - Wander_Man_Card
+          - Shinobi_Card
+          - Wild_Rose_Card
+          - Whikebain_Card
+    Script: |
+      bonus bStr,6;
+      bonus bAgi,4;
+      bonus2 bSkillAtk,"RG_BACKSTAP",10;
+      if (getskilllv("RG_STRIPHELM") > 0)
+         bonus3 bAutoSpell,"RG_STRIPHELM",getskilllv("RG_STRIPHELM"),50;
+      if (BaseJob == Job_Rogue) {
+         bonus bUseSPrate,-20;
+         bonus3 bAutoSpell,"RG_INTIMIDATE",1,-20;
+      }
